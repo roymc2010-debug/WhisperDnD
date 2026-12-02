@@ -11,43 +11,44 @@ var isGoogleDriveConnected = false;
 var hasAutoSyncedDriveThisSession = false;
 
 function updateDriveSyncIndicator(status) {
-  // status: 'saved' | 'syncing' | 'disconnected'
+  // status: 'saved' | 'syncing' | 'attention' | 'disconnected'
   const campaignIndicator = document.getElementById("campaignDriveSyncIndicator");
   const widgetStatus = document.getElementById("driveSyncStatusWidget");
   const mobileIndicator = document.getElementById("mobileDriveSyncIndicator");
 
-  if (status === "syncing") {
+  if (status === "syncing" || status === "attention") {
+    const attention = status === "attention";
     if (campaignIndicator) {
       campaignIndicator.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-amber-500/10 border border-amber-500/25 text-amber-300 transition-colors select-none";
-      campaignIndicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span><span>☁️ Sincronizando con Drive...</span>`;
-      campaignIndicator.title = "Sincronizando y guardando cambios en segundo plano con Google Drive ('WhisperDnD')";
+      campaignIndicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 ${attention ? "" : "animate-ping"}"></span><span><span data-ui-icon=cloud aria-hidden=true></span> ${attention ? "Revisar sincronización" : "Sincronizando con Drive..."}</span>`;
+      campaignIndicator.title = attention ? "Hay archivos pendientes de sincronizar. Tus datos locales se conservan." : "Sincronizando y guardando cambios en segundo plano con Google Drive ('WhisperDnD')";
     }
     if (widgetStatus) {
       widgetStatus.className = "inline-flex items-center gap-1 text-[11px] font-medium text-amber-300";
-      widgetStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span><span>☁️ Sincronizando...</span>`;
+      widgetStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 ${attention ? "" : "animate-ping"}"></span><span><span data-ui-icon=cloud aria-hidden=true></span> ${attention ? "Revisar sincronización" : "Sincronizando..."}</span>`;
       widgetStatus.classList.remove("hidden");
     }
     if (mobileIndicator) {
       mobileIndicator.className = "min-h-[36px] inline-flex items-center justify-center px-2 py-1 rounded-lg text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20";
-      mobileIndicator.innerHTML = `<span class="animate-spin inline-block">🔄</span>`;
+      mobileIndicator.innerHTML = attention ? `<span data-ui-icon=warning aria-hidden=true></span>` : `<span class="animate-spin inline-block"><span data-ui-icon=refresh aria-hidden=true></span></span>`;
       mobileIndicator.classList.remove("hidden");
-      mobileIndicator.title = "Sincronizando con Google Drive...";
+      mobileIndicator.title = attention ? "Revisar sincronización con Drive" : "Sincronizando con Google Drive...";
     }
   } else if (status === "saved") {
     _driveConnected = true;
     if (campaignIndicator) {
       campaignIndicator.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-500/10 border border-emerald-500/20 text-emerald-400/90 transition-colors select-none";
-      campaignIndicator.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>☁️ Guardado en Drive</span>`;
+      campaignIndicator.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span><span data-ui-icon=cloud aria-hidden=true></span> Guardado en Drive</span>`;
       campaignIndicator.title = "Todos los cambios locales están respaldados en Google Drive ('WhisperDnD')";
     }
     if (widgetStatus) {
       widgetStatus.className = "inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400/90";
-      widgetStatus.innerHTML = `<span>☁️ Guardado en Drive</span>`;
+      widgetStatus.innerHTML = `<span><span data-ui-icon=cloud aria-hidden=true></span> Guardado en Drive</span>`;
       widgetStatus.classList.remove("hidden");
     }
     if (mobileIndicator) {
       mobileIndicator.className = "min-h-[36px] inline-flex items-center justify-center px-2 py-1 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20";
-      mobileIndicator.innerHTML = `<span>☁️</span>`;
+      mobileIndicator.innerHTML = `<span><span data-ui-icon=cloud aria-hidden=true></span></span>`;
       mobileIndicator.classList.remove("hidden");
       mobileIndicator.title = "Guardado en Google Drive";
     }
@@ -55,7 +56,7 @@ function updateDriveSyncIndicator(status) {
     _driveConnected = false;
     if (campaignIndicator) {
       campaignIndicator.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-950 border border-slate-800 text-slate-500 transition-colors select-none";
-      campaignIndicator.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span><span>⚠️ Sin conexión a Drive</span>`;
+      campaignIndicator.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span><span><span data-ui-icon=warning aria-hidden=true></span> Sin conexión a Drive</span>`;
       campaignIndicator.title = "Google Drive no está conectado. Los datos se guardan de forma local en el servidor.";
     }
     if (widgetStatus) {
@@ -91,6 +92,7 @@ function updateDriveUIState(isConnected, userEmail = null, userName = null) {
   const settingsBadgeText = document.getElementById("settingsDriveBadgeText");
   const settingsAccountInfo = document.getElementById("settingsDriveAccountInfo");
   const settingsEmailEl = document.getElementById("settingsDriveEmail");
+  if (settingsBadge) settingsBadge.dataset.state = isConnected ? "ready" : "unverified";
 
   _driveConnected = Boolean(isConnected);
   isGoogleDriveConnected = Boolean(isConnected);
@@ -104,7 +106,7 @@ function updateDriveUIState(isConnected, userEmail = null, userName = null) {
     if (btn) btn.classList.add("hidden");
     if (badge) {
       badge.classList.remove("hidden");
-      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> 🟢 Google Drive Conectado`;
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> <span data-ui-icon=check aria-hidden=true></span> Google Drive Conectado`;
     }
     if (btnSyncHeader) btnSyncHeader.classList.remove("hidden");
     if (btnSyncSettings) btnSyncSettings.classList.remove("hidden");
@@ -127,7 +129,7 @@ function updateDriveUIState(isConnected, userEmail = null, userName = null) {
     if (btn) {
       btn.classList.remove("hidden");
       btn.disabled = false;
-      btn.innerHTML = `<span>🔗</span> Conectar Google Drive`;
+      btn.innerHTML = `<span><span data-ui-icon=link aria-hidden=true></span></span> Conectar Google Drive`;
     }
     if (badge) badge.classList.add("hidden");
     if (btnSyncHeader) btnSyncHeader.classList.add("hidden");
@@ -152,98 +154,31 @@ function updateDriveUIState(isConnected, userEmail = null, userName = null) {
 }
 
 async function restoreDriveSessionFromClient() {
-  const cachedToken = localStorage.getItem("gdrive_auth_token");
-  if (!cachedToken) return false;
-  try {
-    const tokenObj = JSON.parse(cachedToken);
-    const res = await fetch("/api/auth/gdrive/restore", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token_data: tokenObj })
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.connected) {
-        updateDriveUIState(true);
-        return true;
-      }
-    }
-  } catch (e) {
-    console.warn("[restoreDriveSessionFromClient] Could not restore Drive session from localStorage:", e);
-  }
+  // Legacy browser tokens are no longer a source of authorization.
+  try { localStorage.removeItem("gdrive_auth_token"); } catch (_) {}
   return false;
 }
 
 async function checkDriveStatus() {
+  try { localStorage.removeItem("gdrive_auth_token"); } catch (_) {}
   const urlParams = new URLSearchParams(window.location.search);
   const isJustConnected = urlParams.get("drive_connected") === "true";
-  if (isJustConnected) {
-    window.history.replaceState({}, document.title, window.location.pathname);
-  }
+  if (isJustConnected) window.history.replaceState({}, document.title, window.location.pathname);
   try {
-    let isConnected = false;
-    let userEmail = null;
-    let userName = null;
-    let serverToken = null;
-    const res = await fetch("/api/drive/status");
-    if (res.ok) {
-      const data = await res.json();
-      isConnected = Boolean(data.connected);
-      userEmail = data.email || null;
-      userName = data.name || null;
-      serverToken = data.token || null;
-      if (data.oauth_redirect_uri) {
-        const redirectEl = document.getElementById("currentOAuthRedirectUriDisplay");
-        if (redirectEl) redirectEl.textContent = data.oauth_redirect_uri;
-      }
-      // Sincronizar token fresco en localStorage
-      if (serverToken) {
-        localStorage.setItem("gdrive_auth_token", JSON.stringify(serverToken));
-      }
+    const res = await fetch("/api/drive/status", {cache: "no-store"});
+    if (!res.ok) throw new Error("No se pudo comprobar Drive.");
+    const data = await res.json();
+    const isConnected = Boolean(data.connected);
+    const userEmail = data.email || null;
+    const userName = data.name || null;
+    if (data.oauth_redirect_uri) {
+      const redirectEl = document.getElementById("currentOAuthRedirectUriDisplay");
+      if (redirectEl) redirectEl.textContent = data.oauth_redirect_uri;
     }
-
-    // Si el backend no tiene sesión activa, intentar restaurar usando localStorage
-    if (!isConnected && localStorage.getItem("gdrive_auth_token")) {
-      const restored = await restoreDriveSessionFromClient();
-      if (restored) {
-        isConnected = true;
-        try {
-          const rRes = await fetch("/api/drive/status");
-          if (rRes.ok) {
-            const rData = await rRes.json();
-            userEmail = rData.email || null;
-            userName = rData.name || null;
-            if (rData.token) {
-              localStorage.setItem("gdrive_auth_token", JSON.stringify(rData.token));
-            }
-          }
-        } catch (_) {}
-      }
-    }
-
     updateDriveUIState(isConnected, userEmail, userName);
-
-    if (isConnected) {
-      // Guardar token en localStorage si no estaba guardado
-      if (!localStorage.getItem("gdrive_auth_token")) {
-        try {
-          const tRes = await fetch("/api/drive/token");
-          if (tRes.ok) {
-            const tData = await tRes.json();
-            if (tData.token) {
-              localStorage.setItem("gdrive_auth_token", JSON.stringify(tData.token));
-            }
-          }
-        } catch (te) {
-          console.warn("Could not cache drive token:", te);
-        }
-      }
-
-      // Auto-sync únicamente si el usuario acaba de autorizar con Google OAuth
-      if (isJustConnected) {
-        hasAutoSyncedDriveThisSession = true;
-        await syncWithGoogleDrive(false, true);
-      }
+    if (isConnected && (isJustConnected || !hasAutoSyncedDriveThisSession)) {
+      hasAutoSyncedDriveThisSession = true;
+      await syncWithGoogleDrive(!isJustConnected, isJustConnected);
     }
   } catch (err) {
     console.warn("Could not check Google Drive status:", err);
@@ -255,7 +190,7 @@ async function connectGoogleDriveUpfront() {
   const btnSettings = document.getElementById("btnConnectDriveSettings");
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<span class="inline-block animate-spin">⏳</span> Abriendo...`;
+    btn.innerHTML = `<span class="inline-block animate-spin"><span data-ui-icon=clock aria-hidden=true></span></span> Abriendo...`;
   }
   if (btnSettings) {
     btnSettings.disabled = true;
@@ -281,13 +216,13 @@ async function connectGoogleDriveUpfront() {
       userMsg = "La URL de este dominio aún no está autorizada en Google Cloud Console (Authorized Redirect URIs).";
     }
     if (typeof showAlert === "function") {
-      showAlert("⚠️ Conexión de Google Drive: " + userMsg);
+      showAlert("Conexión de Google Drive: " + userMsg);
     } else {
-      alert("⚠️ Conexión de Google Drive: " + userMsg);
+      alert("Conexión de Google Drive: " + userMsg);
     }
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = `<span>🔗</span> Conectar Google Drive`;
+      btn.innerHTML = `<span><span data-ui-icon=link aria-hidden=true></span></span> Conectar Google Drive`;
     }
     if (btnSettings) {
       btnSettings.disabled = false;
@@ -304,7 +239,7 @@ async function disconnectGoogleDrive() {
   const btn = document.getElementById("btnDisconnectDriveSettings");
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<span class="inline-block animate-spin">⏳</span> Cerrando...`;
+    btn.innerHTML = `<span class="inline-block animate-spin"><span data-ui-icon=clock aria-hidden=true></span></span> Cerrando...`;
   }
 
   try {
@@ -343,19 +278,19 @@ async function syncWithGoogleDrive(isSilent = false, isJustConnected = false) {
     if (btnHeader) {
       btnHeader.disabled = loading;
       btnHeader.innerHTML = loading
-        ? `<span class="inline-block animate-spin">⏳</span>`
+        ? `<span class="inline-block animate-spin"><span data-ui-icon=clock aria-hidden=true></span></span>`
         : `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg><span>Sincronizar</span>`;
     }
     if (btnSettings) {
       btnSettings.disabled = loading;
       btnSettings.innerHTML = loading
-        ? `<span class="inline-block animate-spin">⏳</span> Buscando en Drive...`
-        : `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg><span>🔄 Sincronizar Campañas con Drive</span>`;
+        ? `<span class="inline-block animate-spin"><span data-ui-icon=clock aria-hidden=true></span></span> Buscando en Drive...`
+        : `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg><span>Sincronizar Campañas con Drive</span>`;
     }
     if (btnModal) {
       btnModal.disabled = loading;
       btnModal.innerHTML = loading
-        ? `<span class="inline-block animate-spin">⏳</span> Buscando...`
+        ? `<span class="inline-block animate-spin"><span data-ui-icon=clock aria-hidden=true></span></span> Buscando...`
         : `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg><span>Sincronizar con Drive</span>`;
     }
   };
@@ -379,6 +314,11 @@ async function syncWithGoogleDrive(isSilent = false, isJustConnected = false) {
     });
 
     const data = await res.json();
+    if (data.status === "not_connected") {
+      updateDriveUIState(false);
+      if (!isSilent && typeof showAlert === "function") showAlert(data.message || "Conecta Google Drive para sincronizar.");
+      return;
+    }
     if (!res.ok || data.status === "error") {
       throw new Error(data.message || data.detail || "Error al sincronizar con Google Drive");
     }
@@ -408,7 +348,14 @@ async function syncWithGoogleDrive(isSilent = false, isJustConnected = false) {
       await loadAcademicNotesHistory(false);
     }
 
-    updateDriveSyncIndicator("saved");
+    const partial = data.status === "partial";
+    updateDriveSyncIndicator(partial ? "attention" : "saved");
+    if (partial) {
+      const issues = [...(data.conflicts || []), ...(data.campaign_errors || [])];
+      const detail = issues.slice(0, 5).map(item => `${item.file}: ${item.message}`).join("\n");
+      if (typeof showAlert === "function") showAlert(`Sincronización parcial. Hay archivos pendientes; se conservan las copias para revisión.\n${detail}`);
+      return;
+    }
 
     if (isJustConnected) {
       if (typeof showSuccessAlert === "function") {
@@ -417,7 +364,7 @@ async function syncWithGoogleDrive(isSilent = false, isJustConnected = false) {
     } else if (!isSilent) {
       let msg = `Sincronización completada con éxito. `;
       if (downloaded > 0 || uploaded > 0 || notes > 0) {
-        msg += `(📥 ${downloaded} campañas descargadas, 📤 ${uploaded} campañas respaldadas, 📝 ${notes} notas restauradas)`;
+        msg += `( ${downloaded} campañas descargadas,  ${uploaded} campañas respaldadas,  ${notes} notas restauradas)`;
       } else {
         msg += `Tus campañas y notas locales están al día con Google Drive.`;
       }
@@ -427,12 +374,12 @@ async function syncWithGoogleDrive(isSilent = false, isJustConnected = false) {
     }
   } catch (err) {
     console.error("Sync Drive error:", err);
+    updateDriveSyncIndicator("attention");
     if (!isSilent && typeof showAlert === "function") {
       showAlert("Error en la sincronización con Drive: " + err.message);
     }
   } finally {
     setButtonsLoading(false);
-    updateDriveSyncIndicator(_driveConnected ? "saved" : "disconnected");
   }
 }
 
@@ -448,7 +395,7 @@ async function uploadCampaignToDrive() {
   const campName = (wikiSel && wikiSel.value && wikiSel.value.trim()) || (campInput && campInput.value && campInput.value.trim());
   const isWorkStudy = (window.currentWorkspace === "work_and_study" || (window.currentResult && window.currentResult.recording_mode === "class"));
   if (!isWorkStudy && !campName) {
-    if (typeof showAlert === "function") showAlert("⚠️ Selecciona o abre una campaña antes de subir a Google Drive.");
+    if (typeof showAlert === "function") showAlert("Selecciona o abre una campaña antes de subir a Google Drive.");
     return;
   }
   const btn = document.getElementById("btnExportDrive");
@@ -458,7 +405,7 @@ async function uploadCampaignToDrive() {
   const fileNameEl = document.getElementById("driveUploadedFileName");
 
   if (btn) btn.disabled = true;
-  if (btnText) btnText.textContent = isWorkStudy ? "Subiendo Briefing..." : "Subiendo Grimorio...";
+  if (btnText) btnText.textContent = isWorkStudy ? "Subiendo documento..." : "Subiendo Grimorio...";
   if (banner) banner.classList.add("hidden");
 
   try {
@@ -480,7 +427,7 @@ async function uploadCampaignToDrive() {
     if (fileNameEl) fileNameEl.textContent = data.file_name;
     if (link) link.href = data.web_view_link;
     if (banner) banner.classList.remove("hidden");
-    if (btnText) btnText.textContent = isWorkStudy ? "✓ Briefing en Drive" : "✓ Grimorio en Drive";
+    if (btnText) btnText.textContent = isWorkStudy ? "Documento en Drive" : "Grimorio en Drive";
     setTimeout(() => {
       if (btnText) btnText.textContent = "Subir a Drive";
       if (btn) btn.disabled = false;
@@ -492,102 +439,17 @@ async function uploadCampaignToDrive() {
   }
 }
 
-async function copyDriveSessionToken() {
-  try {
-    let token = localStorage.getItem("gdrive_auth_token");
-    if (!token) {
-      const res = await fetch("/api/drive/token");
-      if (res.ok) {
-        const data = await res.json();
-        if (data.token) {
-          token = JSON.stringify(data.token);
-        }
-      }
-    }
-    if (!token) {
-      if (typeof showAlert === "function") {
-        showAlert("⚠️ No hay ninguna sesión activa de Google Drive en este momento para copiar.");
-      } else {
-        alert("⚠️ No hay ninguna sesión activa de Google Drive en este momento para copiar.");
-      }
-      return;
-    }
-    await navigator.clipboard.writeText(token);
-    if (typeof showSuccessAlert === "function") {
-      showSuccessAlert("📋 ¡Token de sesión copiado al portapapeles!\n\nPuedes pegarlo en tu otra computadora para conectar Google Drive al instante sin necesidad de volver a autorizar con Google.");
-    } else {
-      alert("📋 ¡Token de sesión copiado al portapapeles!\n\nPuedes pegarlo en tu otra computadora para conectar Google Drive al instante.");
-    }
-  } catch (err) {
-    if (typeof showAlert === "function") showAlert("Error al copiar token: " + err.message);
-  }
+function showDriveReconnectNotice() {
+  const message = "Por seguridad, conecta cada equipo mediante Google. Copiar o importar autorizaciones ya no está disponible.";
+  if (typeof showAlert === "function") showAlert(message);
+  else alert(message);
+  return false;
 }
 
-async function pasteDriveSessionToken() {
-  const container = document.getElementById("driveTokenPasteContainer");
-  const input = document.getElementById("driveTokenPasteInput");
-  if (container && input) {
-    container.classList.remove("hidden");
-    input.focus();
-    // Try reading clipboard automatically for convenience if browser allows it
-    if (navigator.clipboard && navigator.clipboard.readText) {
-      try {
-        const clipText = await navigator.clipboard.readText();
-        if (clipText && clipText.trim().startsWith("{") && !input.value.trim()) {
-          input.value = clipText.trim();
-        }
-      } catch (_) {
-        // User can paste manually with Ctrl+V
-      }
-    }
-    return;
-  }
-
-  // Fallback if container is not found
-  const tokenStr = prompt("Pega aquí el Token de Sesión de Google Drive exportado desde tu otra computadora:");
-  if (!tokenStr || !tokenStr.trim()) return;
-  await _restoreDriveTokenFromString(tokenStr.trim());
-}
-
-async function submitPastedDriveSessionToken() {
-  const input = document.getElementById("driveTokenPasteInput");
-  const tokenStr = input ? input.value.trim() : "";
-  if (!tokenStr) {
-    if (typeof showAlert === "function") showAlert("⚠️ Pega primero el JSON del token de sesión en el recuadro.");
-    return;
-  }
-  await _restoreDriveTokenFromString(tokenStr);
-}
-
-async function _restoreDriveTokenFromString(tokenStr) {
-  try {
-    const parsed = JSON.parse(tokenStr);
-    const res = await fetch("/api/auth/gdrive/restore", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token_data: parsed })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "No se pudo restaurar la sesión con el token provisto.");
-
-    localStorage.setItem("gdrive_auth_token", JSON.stringify(parsed));
-    const container = document.getElementById("driveTokenPasteContainer");
-    const input = document.getElementById("driveTokenPasteInput");
-    if (input) input.value = "";
-    if (container) container.classList.add("hidden");
-
-    await checkDriveStatus();
-    await syncWithGoogleDrive(false, true);
-    if (typeof showSuccessAlert === "function") {
-      showSuccessAlert("🟢 ¡Google Drive conectado y sincronizado con éxito mediante el token importado!");
-    } else {
-      alert("🟢 ¡Google Drive conectado con éxito!");
-    }
-  } catch (err) {
-    if (typeof showAlert === "function") showAlert("Error al importar token: " + err.message);
-    else alert("Error al importar token: " + err.message);
-  }
-}
+async function copyDriveSessionToken() { return showDriveReconnectNotice(); }
+async function pasteDriveSessionToken() { return showDriveReconnectNotice(); }
+async function submitPastedDriveSessionToken() { return showDriveReconnectNotice(); }
+async function _restoreDriveTokenFromString() { return showDriveReconnectNotice(); }
 
 async function uploadCredentialsFile(fileInput) {
   if (!fileInput || !fileInput.files || !fileInput.files[0]) return;
@@ -604,9 +466,9 @@ async function uploadCredentialsFile(fileInput) {
     if (!res.ok) throw new Error(data.detail || "Error al subir credentials.json");
 
     if (typeof showSuccessAlert === "function") {
-      showSuccessAlert("✅ credentials.json cargado con éxito en el servidor. Ya puedes hacer clic en 'Conectar Google Drive'.");
+      showSuccessAlert("credentials.json cargado con éxito en el servidor. Ya puedes hacer clic en 'Conectar Google Drive'.");
     } else {
-      alert("✅ credentials.json cargado con éxito.");
+      alert("credentials.json cargado con éxito.");
     }
     await checkDriveStatus();
   } catch (err) {

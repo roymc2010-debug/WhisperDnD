@@ -9,6 +9,7 @@ import re
 import urllib.parse
 import zipfile
 from pathlib import Path
+from src.runtime_paths import is_desktop_runtime
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
@@ -121,7 +122,7 @@ def extract_clean_note_title(filename: str, content: str = "") -> str:
                 while prev_cleaned != cleaned:
                     prev_cleaned = cleaned
                     cleaned = re.sub(
-                        r"^(?:BRIEFING EJECUTIVO Y GU[ÍI]A DE ESTUDIO PROFUNDA|EXECUTIVE BRIEFING & DEEP STUDY GUIDE|GU[ÍI]A DE ESTUDIO PROFUNDA|DEEP STUDY GUIDE|GU[ÍI]A DE ESTUDIO|STUDY GUIDE|BRIEFING EJECUTIVO|EXECUTIVE BRIEFING|APUNTES DE CLASE|APUNTES|NOTAS DE CLASE|TOPIC|MATERIA|TEMA|RESUMEN EJECUTIVO|EXECUTIVE SUMMARY)[\s:–—\-]+",
+                        r"^(?:BRIEFING EJECUTIVO Y GU[ÍI]A DE ESTUDIO PROFUNDA|EXECUTIVE BRIEFING & DEEP STUDY GUIDE|GU[ÍI]A DE ESTUDIO PROFUNDA|DEEP STUDY GUIDE|GU[ÍI]A DE ESTUDIO|STUDY GUIDE|BRIEFING EJECUTIVO|EXECUTIVE BRIEFING|APUNTES DE CLASE|APUNTES|NOTAS DE CLASE|TOPIC|MATERIA|TEMA|RESUMEN DE REUNI[ÓO]N|MEETING SUMMARY|RESUMEN EJECUTIVO|EXECUTIVE SUMMARY)[\s:–—\-]+",
                         "",
                         cleaned,
                         flags=re.IGNORECASE,
@@ -161,7 +162,7 @@ def update_consolidated_academic_notes_file() -> Path:
     output_dir = server.get_data_output_dir()
     project_root = server.project_root
 
-    is_test_mode = os.environ.get("WHISPER_ENV") in ("test", "testing") or os.environ.get("TESTING") == "1" or bool(os.environ.get("WHISPER_OUTPUT_DIR"))
+    is_test_mode = is_desktop_runtime() or os.environ.get("WHISPER_ENV") in ("test", "testing") or os.environ.get("TESTING") == "1" or bool(os.environ.get("WHISPER_OUTPUT_DIR"))
 
     if is_test_mode:
         historial_file = output_dir / "apuntes_historial.json"
@@ -210,13 +211,13 @@ def update_consolidated_academic_notes_file() -> Path:
                 continue
             try:
                 stat = md_file.stat()
-                if stat.st_size < 500:
+                if stat.st_size < 500 and not md_file.name.startswith("apuntes_reunion_"):
                     continue
                 content = md_file.read_text(encoding="utf-8", errors="replace")
                 if not is_academic_study_note(md_file.name, content):
                     continue
                 words = len(content.split())
-                if words < 100:
+                if words < 100 and not md_file.name.startswith("apuntes_reunion_"):
                     continue
                 title = extract_clean_note_title(md_file.name, content)
                 formatted_date = format_note_date(stat.st_mtime, md_file.name)
@@ -243,6 +244,7 @@ def update_consolidated_academic_notes_file() -> Path:
                     "word_count": words,
                     "timestamp": stat.st_mtime,
                     "size_bytes": stat.st_size,
+                    "document_format": "executive" if md_file.name.startswith("apuntes_reunion_") else None,
                     "docx_filename": docx_filename,
                     "txt_filename": txt_filename if txt_filename and (o_dir / txt_filename).is_file() else None,
                     "excerpt": excerpt,
@@ -259,7 +261,7 @@ def update_consolidated_academic_notes_file() -> Path:
                 continue
             old_size = int(old_note.get("size_bytes") or len(old_note.get("content", "").encode("utf-8")))
             old_words = int(old_note.get("word_count") or len(old_note.get("content", "").split()))
-            if old_size < 500 or old_words < 100:
+            if (old_size < 500 or old_words < 100) and not fname.startswith("apuntes_reunion_"):
                 continue
             old_note["title"] = extract_clean_note_title(fname, old_note.get("content", ""))
             old_note["topic"] = old_note["title"]
@@ -293,7 +295,7 @@ async def list_academic_notes():
     output_dir = server.get_data_output_dir()
     project_root = server.project_root
 
-    is_test_mode = os.environ.get("WHISPER_ENV") in ("test", "testing") or os.environ.get("TESTING") == "1" or bool(os.environ.get("WHISPER_OUTPUT_DIR"))
+    is_test_mode = is_desktop_runtime() or os.environ.get("WHISPER_ENV") in ("test", "testing") or os.environ.get("TESTING") == "1" or bool(os.environ.get("WHISPER_OUTPUT_DIR"))
 
     historial_file = None
     candidate_historial = [output_dir / "apuntes_historial.json"] if is_test_mode else [project_root / "data" / "apuntes_historial.json", Path("/app/data/apuntes_historial.json")]
@@ -313,7 +315,7 @@ async def list_academic_notes():
                         continue
                     n_size = int(n.get("size_bytes") or len(n["content"].encode("utf-8")))
                     n_words = int(n.get("word_count") or len(n["content"].split()))
-                    if n_size >= 500 and n_words >= 100:
+                    if (n_size >= 500 and n_words >= 100) or n["filename"].startswith("apuntes_reunion_"):
                         n["title"] = extract_clean_note_title(n["filename"], n.get("content", ""))
                         n["topic"] = n["title"]
                         historial_notes.append(n)
@@ -357,13 +359,13 @@ async def list_academic_notes():
                 continue
             try:
                 stat = md_file.stat()
-                if stat.st_size < 500:
+                if stat.st_size < 500 and not md_file.name.startswith("apuntes_reunion_"):
                     continue
                 content = md_file.read_text(encoding="utf-8", errors="replace")
                 if not is_academic_study_note(md_file.name, content):
                     continue
                 words = len(content.split())
-                if words < 100:
+                if words < 100 and not md_file.name.startswith("apuntes_reunion_"):
                     continue
                 seen_filenames.add(md_file.name)
                 title = extract_clean_note_title(md_file.name, content)
@@ -391,6 +393,7 @@ async def list_academic_notes():
                     "word_count": words,
                     "timestamp": stat.st_mtime,
                     "size_bytes": stat.st_size,
+                    "document_format": "executive" if md_file.name.startswith("apuntes_reunion_") else None,
                     "docx_filename": docx_filename,
                     "txt_filename": txt_filename if txt_filename and (c_dir / txt_filename).is_file() else None,
                     "excerpt": excerpt,
@@ -428,7 +431,7 @@ async def get_academic_note(filename: str):
     project_root = server.project_root
 
     candidate_dirs: List[Path] = []
-    for cd in [Path("/app/outputs"), output_dir, project_root / "outputs", project_root / "data" / "output"]:
+    for cd in server.output_search_dirs([Path("/app/outputs"), output_dir, project_root / "outputs", project_root / "data" / "output"]):
         try:
             if cd.exists():
                 cd_res = cd.resolve()
@@ -461,7 +464,7 @@ async def get_academic_note(filename: str):
             break
 
     if not file_path or not file_path.is_file():
-        for h_path in [project_root / "data" / "apuntes_historial.json", Path("/app/data/apuntes_historial.json")]:
+        for h_path in server.academic_history_paths():
             if h_path.is_file():
                 try:
                     h_data = json.loads(h_path.read_text(encoding="utf-8"))
@@ -544,7 +547,7 @@ async def delete_academic_note(filename: str):
     output_dir = server.get_data_output_dir()
     project_root = server.project_root
     candidate_dirs: List[Path] = []
-    for cd in [Path("/app/outputs"), output_dir, project_root / "outputs", project_root / "data" / "output"]:
+    for cd in server.output_search_dirs([Path("/app/outputs"), output_dir, project_root / "outputs", project_root / "data" / "output"]):
         try:
             if cd.exists():
                 cd_res = cd.resolve()
@@ -635,6 +638,7 @@ async def save_academic_note_endpoint(payload: server.SaveAcademicNoteRequest):
         await run_in_threadpool(
             server.export_academic_notes_docx,
             notes_md=content,
+            document_format="executive" if safe_filename.startswith("apuntes_reunion_") else "academic",
             subject=clean_title,
             topic=clean_title,
             lecture_date=formatted_date,
@@ -701,7 +705,9 @@ async def import_academic_note_endpoint(file: UploadFile = File(...)):
                     if item_name.endswith((".md", ".txt", ".docx", ".json")):
                         item_bytes = zf.read(item)
                         if item_name == "apuntes_historial.json":
-                            (project_root / "data" / "apuntes_historial.json").write_bytes(item_bytes)
+                            history_path = server.academic_history_paths()[0]
+                            history_path.parent.mkdir(parents=True, exist_ok=True)
+                            history_path.write_bytes(item_bytes)
                         else:
                             target_p = output_dir / item_name
                             target_p.write_bytes(item_bytes)
@@ -781,7 +787,7 @@ async def download_academic_note_docx(filename: str):
     project_root = server.project_root
 
     candidate_dirs: List[Path] = []
-    for cd in [Path("/app/outputs"), output_dir, project_root / "outputs", project_root / "data" / "output"]:
+    for cd in server.output_search_dirs([Path("/app/outputs"), output_dir, project_root / "outputs", project_root / "data" / "output"]):
         try:
             if cd.exists():
                 cd_res = cd.resolve()
@@ -842,6 +848,7 @@ async def download_academic_note_docx(filename: str):
         await run_in_threadpool(
             server.export_academic_notes_docx,
             notes_md=content,
+            document_format="executive" if safe_filename.startswith("apuntes_reunion_") else "academic",
             subject=clean_title,
             topic=clean_title,
             lecture_date=formatted_date,

@@ -480,16 +480,9 @@ def export_living_journal_docx(
     detected_party = campaign_state.get("detected_party", [])
     chosen_detected = detected_pcs or detected_party
 
-    roster_has_user_char = any(p.get("is_user_character") or p.get("is_user") for p in roster)
-    roster_has_markus = any("markus" in str(p.get("character_name", "")).lower() or "markus" in str(p.get("player_name", "")).lower() for p in roster)
-    detected_has_markus = any("markus" in str(p.get("character_name", "") or p.get("personaje", "")).lower() or "markus" in str(p.get("player_name", "") or p.get("jugador", "")).lower() for p in (chosen_detected or []))
 
     if not is_private and chosen_detected:
-        if roster_has_markus and not detected_has_markus and not roster_has_user_char:
-            roster = chosen_detected
-            display_party = chosen_detected
-            is_detected_video = True
-        elif not roster:
+        if not roster:
             display_party = chosen_detected
             is_detected_video = True
         elif is_yt:
@@ -837,8 +830,8 @@ def export_living_journal_docx(
             coaching = (s.get("user_coaching") or s.get("markus_coaching") or "").strip()
             user_char = s.get("user_character", {})
             char_name = (user_char.get("character_name") or user_char.get("name") or "").strip() if isinstance(user_char, dict) else ""
-            if not char_name and s.get("markus_coaching") and not synopsis_text:
-                char_name = "Markus Veyl"
+            if not char_name and coaching and not synopsis_text:
+                char_name = "Personaje sin identificar"
 
             if include_coaching and coaching and char_name and not synopsis_text and char_name not in ("-", "(DM)", "Dungeon Master"):
                 char_title = f"Reflexión de Rol y Compañerismo: {char_name}"
@@ -1045,8 +1038,8 @@ def export_session_docx(
     coaching = (session_data.get("user_coaching") or session_data.get("markus_coaching") or "").strip()
     user_char = session_data.get("user_character", {})
     char_name = (user_char.get("character_name") or user_char.get("name") or "").strip() if isinstance(user_char, dict) else ""
-    if not char_name and session_data.get("markus_coaching") and not synopsis_text:
-        char_name = "Markus Veyl"
+    if not char_name and coaching and not synopsis_text:
+        char_name = "Personaje sin identificar"
 
     if include_coaching and coaching and char_name and not synopsis_text and char_name not in ("-", "(DM)", "Dungeon Master"):
         char_title = f"Reflexión de Rol y Compañerismo: {char_name}"
@@ -1143,6 +1136,7 @@ def export_academic_notes_docx(
     topic: str = "Tema de Clase",
     lecture_date: Optional[str] = None,
     output_path: Optional[str] = None,
+    document_format: str = "academic",
 ) -> str:
     """
     Export an Academic Study Guide into a cleanly formatted university-style Word .docx document.
@@ -1176,11 +1170,14 @@ def export_academic_notes_docx(
         section.left_margin = Inches(1)
         section.right_margin = Inches(1)
 
-    # University Header: Subject
+    is_meeting = document_format == "executive"
+    document_label = "Resumen de reunión" if is_meeting else "Apuntes de Clase"
+
+    # Document header
     title_p = doc.add_paragraph()
     title_p.paragraph_format.space_before = Pt(0)
     title_p.paragraph_format.space_after = Pt(2)
-    title_run = title_p.add_run(f"🎓 {subject}")
+    title_run = title_p.add_run(subject if is_meeting else f"🎓 {subject}")
     title_run.font.name = "Georgia"
     title_run.font.size = Pt(22)
     title_run.font.bold = True
@@ -1189,7 +1186,7 @@ def export_academic_notes_docx(
     # Subtitle: Topic
     sub_p = doc.add_paragraph()
     sub_p.paragraph_format.space_after = Pt(6)
-    sub_run = sub_p.add_run(f"Apuntes de Clase • {topic}")
+    sub_run = sub_p.add_run(f"{document_label} • {topic}")
     sub_run.font.name = "Calibri"
     sub_run.font.size = Pt(14)
     sub_run.font.bold = True
@@ -1199,7 +1196,7 @@ def export_academic_notes_docx(
     date_val = lecture_date or datetime.datetime.now().strftime("%d/%m/%Y")
     meta_p = doc.add_paragraph()
     meta_p.paragraph_format.space_after = Pt(16)
-    meta_run = meta_p.add_run(f"Fecha de la sesión: {date_val} • Guía de Estudio Universitaria")
+    meta_run = meta_p.add_run(f"Fecha de la sesión: {date_val} • {'Resumen de reunión' if is_meeting else 'Guía de Estudio Universitaria'}")
     meta_run.font.name = "Calibri"
     meta_run.font.size = Pt(10)
     meta_run.font.italic = True

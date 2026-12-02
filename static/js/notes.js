@@ -1,3 +1,10 @@
+function isMeetingNote(note) {
+  if(note.document_format === "executive")return true;
+  if(note.document_format === "academic")return false;
+  if((note.filename || "").startsWith("apuntes_reunion_"))return true;
+  return /reuni[oó]n|minuta|sprint|ejecutiva|acuerdo|meeting/i.test(note.title || note.topic || note.filename || "");
+}
+
 // =========================================================================
 // WhisperDnD - notes.js
 // Historial de Apuntes Académicos, Glosario, Tareas y Modal de Términos
@@ -25,9 +32,10 @@ async function loadAcademicNotesHistory(showToast = false) {
     if (countBadge) {
       countBadge.textContent = `${academicNotesList.length} nota${academicNotesList.length === 1 ? '' : 's'}`;
     }
+    if (typeof updateAcademicNotesKpis === "function") updateAcademicNotesKpis(academicNotesList);
     renderAcademicNotesList(academicNotesList);
     if (showToast && typeof showAlert === "function") {
-      showAlert(`✓ Se cargaron ${academicNotesList.length} apuntes.`);
+      showSuccessAlert(`Se cargaron ${academicNotesList.length} apuntes.`);
     }
   } catch (err) {
     console.error("Error al cargar notas académicas:", err);
@@ -66,7 +74,7 @@ function cleanNoteDisplayTitle(titleStr, filename) {
   let prev = "";
   while (prev !== t) {
     prev = t;
-    t = t.replace(/^(?:BRIEFING EJECUTIVO Y GU[ÍI]A DE ESTUDIO PROFUNDA|EXECUTIVE BRIEFING & DEEP STUDY GUIDE|GU[ÍI]A DE ESTUDIO PROFUNDA|DEEP STUDY GUIDE|GU[ÍI]A DE ESTUDIO|STUDY GUIDE|BRIEFING EJECUTIVO|EXECUTIVE BRIEFING|APUNTES DE CLASE|APUNTES|NOTAS DE CLASE|TOPIC|MATERIA|TEMA|RESUMEN EJECUTIVO|EXECUTIVE SUMMARY)[\s:–—\-]+/i, '').trim();
+    t = t.replace(/^(?:BRIEFING EJECUTIVO Y GU[ÍI]A DE ESTUDIO PROFUNDA|EXECUTIVE BRIEFING & DEEP STUDY GUIDE|GU[ÍI]A DE ESTUDIO PROFUNDA|DEEP STUDY GUIDE|GU[ÍI]A DE ESTUDIO|STUDY GUIDE|BRIEFING EJECUTIVO|EXECUTIVE BRIEFING|APUNTES DE CLASE|APUNTES|NOTAS DE CLASE|TOPIC|MATERIA|TEMA|RESUMEN DE REUNI[ÓO]N|MEETING SUMMARY|RESUMEN EJECUTIVO|EXECUTIVE SUMMARY)[\s:–—\-]+/i, '').trim();
   }
   if (t.includes(':')) {
     const parts = t.split(':').map(p => p.trim()).filter(Boolean);
@@ -103,11 +111,15 @@ function renderAcademicNotesList(notes) {
     const dateStr = formatNoteCardDate(note);
     const wordCount = note.word_count !== undefined ? note.word_count : 0;
     const excerpt = note.excerpt || "Sin extracto.";
+    const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
+    const isExecutive = isMeetingNote(note);
+    const badgeType = isExecutive ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/25"><span data-ui-icon=briefcase aria-hidden=true></span> Resumen de reunión</span>` : `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-500/15 text-sky-300 border border-sky-500/25"><span data-ui-icon=graduation aria-hidden=true></span> Académica</span>`;
 
     card.innerHTML = `
       <div class="min-w-0 flex-1">
-        <div class="font-semibold truncate text-slate-200">${escapeHtml(title)}</div>
-        <div class="text-[11px] text-slate-500 font-mono mt-0.5">${escapeHtml(dateStr)} • ${wordCount.toLocaleString()} palabras</div>
+        <div class="flex items-center gap-1.5 mb-1">${badgeType}</div>
+        <div class="font-semibold truncate text-slate-200 text-xs sm:text-sm">${escapeHtml(title)}</div>
+        <div class="text-[11px] text-slate-500 font-mono mt-0.5 tabular-nums">${escapeHtml(dateStr)} • ${readMinutes} min lectura</div>
         <p class="text-[11px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(excerpt)}</p>
       </div>
       <button type="button" onclick="event.stopPropagation(); deleteAcademicNoteFile('${escapeHtml(note.filename)}')" title="Eliminar apunte"
@@ -122,6 +134,7 @@ function renderAcademicNotesList(notes) {
 function filterAcademicNotes(query) {
   const q = (query || "").trim().toLowerCase();
   if (!q) {
+    if (typeof updateAcademicNotesKpis === "function") updateAcademicNotesKpis(academicNotesList);
     renderAcademicNotesList(academicNotesList);
     return;
   }
@@ -188,19 +201,19 @@ function renderNoteDetailBody() {
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
             <div class="flex items-center gap-2 text-xs text-slate-300">
-              <span class="text-base">📖</span>
+              <span class="text-base"><span data-ui-icon=book aria-hidden=true></span></span>
               <span class="font-semibold text-sky-300">Glosario & Técnicas Clave</span>
             </div>
             <div class="flex items-center gap-2">
-              <input type="text" placeholder="🔍 Buscar concepto..." oninput="filterGlossaryItemsInContainer(this.value, 'noteGlossaryContainer')"
+              <input type="text" placeholder=" Buscar concepto..." oninput="filterGlossaryItemsInContainer(this.value, 'noteGlossaryContainer')"
                 class="px-2.5 py-1 text-xs rounded-lg bg-slate-950 border border-slate-700 text-slate-200 placeholder-slate-500 focus:border-sky-500 focus:outline-none w-44 sm:w-56">
               <button type="button" onclick="openAddGlossaryModal()"
                 class="px-3 py-1 rounded-lg bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-500/40 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
-                <span>➕</span> <span>Agregar Término</span>
+                <span><span data-ui-icon=plus aria-hidden=true></span></span> <span>Agregar Término</span>
               </button>
             </div>
           </div>
-          <div id="noteGlossaryContainer" class="prose-dnd text-slate-300 text-xs sm:text-sm leading-relaxed overflow-x-auto space-y-3 font-sans">
+          <div id="noteGlossaryContainer" class="prose-academic text-neutral-200 text-base leading-relaxed overflow-x-auto space-y-3 font-sans">
             ${renderMarkdownWithKaTeX(keypoints)}
           </div>
         </div>
@@ -208,11 +221,11 @@ function renderNoteDetailBody() {
     } else {
       bodyEl.innerHTML = `
         <div class="p-8 text-center space-y-3 bg-slate-900/40 rounded-xl border border-dashed border-slate-800">
-          <span class="text-3xl">⭐</span>
+          <span class="text-3xl"><span data-ui-icon=star aria-hidden=true></span></span>
           <p class="text-xs text-slate-300 font-medium">No se detectaron secciones específicas de glosario o técnicas.</p>
           <p class="text-[11px] text-slate-500">Puedes agregar tus propios conceptos o técnicas a esta nota con el botón a continuación:</p>
           <button type="button" onclick="openAddGlossaryModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-md transition cursor-pointer">
-            <span>➕</span> <span>Agregar Término al Glosario</span>
+            <span><span data-ui-icon=plus aria-hidden=true></span></span> <span>Agregar Término al Glosario</span>
           </button>
         </div>
       `;
@@ -239,7 +252,7 @@ function renderNoteDetailBody() {
                     span.classList.add('text-slate-200');
                   }
                 " class="mt-0.5 w-4 h-4 rounded bg-slate-950 border-slate-700 text-sky-500 focus:ring-0 cursor-pointer">
-                <span class="text-xs leading-relaxed text-slate-200 transition-all select-none">${escapeHtml(item)}</span>
+                <span class="text-sm leading-relaxed text-slate-200 transition-all select-none">${escapeHtml(item)}</span>
               </label>
             `).join('')}
           </div>
@@ -248,7 +261,7 @@ function renderNoteDetailBody() {
     } else {
       bodyEl.innerHTML = `
         <div class="p-8 text-center space-y-2 bg-slate-900/40 rounded-xl border border-dashed border-slate-800">
-          <span class="text-2xl">📋</span>
+          <span class="text-2xl"><span data-ui-icon=clipboard aria-hidden=true></span></span>
           <p class="text-xs text-slate-300 font-medium">No se detectaron tareas ni fechas límite en esta nota.</p>
           <p class="text-[11px] text-slate-500">No se encontraron entregables pendientes en la sección de avisos o compromisos.</p>
         </div>
@@ -295,6 +308,12 @@ async function selectAcademicNote(filename) {
   const wordCount = note.word_count !== undefined ? note.word_count : 0;
   if (metaEl) {
     metaEl.textContent = `${formatNoteCardDate(note)} • ${wordCount.toLocaleString()} palabras • ${note.filename}`;
+  }
+
+  const readTimeEl = document.getElementById("noteViewReadingTime");
+  if (readTimeEl) {
+    const mins = Math.max(1, Math.ceil(wordCount / 200));
+    readTimeEl.textContent = `${mins} min de lectura`;
   }
 
   const docxFile = note.docx_filename || note.filename.replace(/\.md$/, ".docx");
@@ -358,7 +377,7 @@ function copyCurrentNoteContent() {
   navigator.clipboard.writeText(text).then(() => {
     if (btnText) {
       const old = btnText.textContent;
-      btnText.textContent = "✓ ¡Copiado!";
+      btnText.textContent = "¡Copiado!";
       setTimeout(() => btnText.textContent = old, 2000);
     }
   }).catch(err => {
@@ -381,7 +400,8 @@ async function deleteAcademicNoteFile(filename) {
         if (emptyEl) emptyEl.classList.remove("hidden");
         if (contentEl) contentEl.classList.add("hidden");
       }
-      renderAcademicNotesList(academicNotesList);
+      if (typeof updateAcademicNotesKpis === "function") updateAcademicNotesKpis(academicNotesList);
+    renderAcademicNotesList(academicNotesList);
       const countBadge = document.getElementById("notesCountBadge");
       if (countBadge) {
         countBadge.textContent = `${academicNotesList.length} nota${academicNotesList.length === 1 ? '' : 's'}`;
@@ -417,7 +437,7 @@ async function handleAcademicNoteImport(event) {
       throw new Error(data.detail || "Error al importar el apunte.");
     }
     if (typeof showAlert === "function") {
-      showAlert(`✓ ${data.message || 'Apunte importado exitosamente.'}`);
+      showSuccessAlert(`${data.message || 'Apunte importado exitosamente.'}`);
     }
     if (typeof notifyDriveSaveEvent === "function") {
       notifyDriveSaveEvent();
@@ -455,7 +475,7 @@ function renderAcademicTasks(tasks) {
   if (taskList.length === 0) {
     container.innerHTML = `
       <div class="p-8 text-center space-y-2">
-        <span class="text-2xl">📋</span>
+        <span class="text-2xl"><span data-ui-icon=clipboard aria-hidden=true></span></span>
         <p class="text-xs text-slate-500 italic">No se detectaron tareas ni fechas límite en esta grabación.</p>
       </div>
     `;
@@ -538,7 +558,7 @@ function extractKeyPointsFromMarkdown(md) {
     parts.push(sec2Body);
   } else {
     const bodyClean = sec2Body.replace(/^(?:A continuación[^\n]+\n+|To understand[^\n]+\n+)/i, "").trim();
-    parts.push(`### 📖 Glosario Conceptual\n${bodyClean}`);
+    parts.push(`###  Glosario Conceptual\n${bodyClean}`);
   }
 
   if (!hasTech) {
@@ -553,7 +573,7 @@ function extractKeyPointsFromMarkdown(md) {
       }
     }
     if (techSnippets.length > 0) {
-      parts.push("### 🛠️ Técnicas y Procedimientos Clave\n" + techSnippets.slice(0, 2).join("\n\n"));
+      parts.push("###  Técnicas y Procedimientos Clave\n" + techSnippets.slice(0, 2).join("\n\n"));
     }
   }
 
@@ -658,7 +678,7 @@ async function saveNewGlossaryTerm() {
           md = md.slice(0, insertIdx) + entryLine + "\n" + md.slice(insertIdx);
         } else {
           const insertIdx = sec2HeaderMatch.index + sec2HeaderMatch[0].length;
-          md = md.slice(0, insertIdx) + "### 🛠️ Técnicas, Métodos y Cuándo se Usan\n" + entryLine + "\n\n" + md.slice(insertIdx);
+          md = md.slice(0, insertIdx) + "###  Técnicas, Métodos y Cuándo se Usan\n" + entryLine + "\n\n" + md.slice(insertIdx);
         }
       } else {
         const glossMatch = md.match(/###\s*(?:📖\s*)?(?:Glosario|Conceptual Glossary).*?\n/i);
@@ -667,11 +687,11 @@ async function saveNewGlossaryTerm() {
           md = md.slice(0, insertIdx) + entryLine + "\n" + md.slice(insertIdx);
         } else {
           const insertIdx = sec2HeaderMatch.index + sec2HeaderMatch[0].length;
-          md = md.slice(0, insertIdx) + "### 📖 Glosario Conceptual\n" + entryLine + "\n" + md.slice(insertIdx);
+          md = md.slice(0, insertIdx) + "###  Glosario Conceptual\n" + entryLine + "\n" + md.slice(insertIdx);
         }
       }
     } else {
-      md += `\n\n# 2. Conceptos Teóricos Fundamentales y Glosario\n### 📖 Glosario Conceptual\n${entryLine}\n`;
+      md += `\n\n# 2. Conceptos Teóricos Fundamentales y Glosario\n###  Glosario Conceptual\n${entryLine}\n`;
     }
 
     currentActiveNoteData.content = md;
@@ -694,9 +714,9 @@ async function saveNewGlossaryTerm() {
     closeAddGlossaryModal();
     renderNoteDetailBody();
     if (typeof showSuccessAlert === "function") {
-      showSuccessAlert(`✓ Término "${term}" guardado en el glosario.`);
+      showSuccessAlert(`Término "${term}" guardado en el glosario.`);
     } else if (typeof showAlert === "function") {
-      showAlert(`✓ Término "${term}" guardado en el glosario.`);
+      showSuccessAlert(`Término "${term}" guardado en el glosario.`);
     }
     return;
   }
@@ -708,7 +728,7 @@ async function saveNewGlossaryTerm() {
       const insertIdx = sec2HeaderMatch.index + sec2HeaderMatch[0].length;
       md = md.slice(0, insertIdx) + entryLine + "\n" + md.slice(insertIdx);
     } else {
-      md += `\n\n# 2. Conceptos Teóricos Fundamentales y Glosario\n### 📖 Glosario Conceptual\n${entryLine}\n`;
+      md += `\n\n# 2. Conceptos Teóricos Fundamentales y Glosario\n###  Glosario Conceptual\n${entryLine}\n`;
     }
     currentResult.chronicle_markdown = md;
     currentResult.chronicle = md;
@@ -717,7 +737,7 @@ async function saveNewGlossaryTerm() {
       displayResults(currentResult);
     }
     if (typeof showSuccessAlert === "function") {
-      showSuccessAlert(`✓ Término "${term}" guardado en el glosario.`);
+      showSuccessAlert(`Término "${term}" guardado en el glosario.`);
     }
     return;
   }
@@ -744,3 +764,163 @@ window.filterGlossaryItemsInContainer = filterGlossaryItemsInContainer;
 window.openAddGlossaryModal = openAddGlossaryModal;
 window.closeAddGlossaryModal = closeAddGlossaryModal;
 window.saveNewGlossaryTerm = saveNewGlossaryTerm;
+
+
+// =========================================================================
+// ENHANCED WORK & STUDY ANALYTICS, FILTERING & PRINT TOOLS
+// =========================================================================
+
+var currentAcademicFilter = 'all';
+
+function updateAcademicNotesKpis(notes) {
+  const totalNotesEl = document.getElementById("kpiTotalNotes");
+  const totalAudioEl = document.getElementById("kpiTotalAudioHours");
+  const totalTasksEl = document.getElementById("kpiTotalTasks");
+  const totalKpEl = document.getElementById("kpiTotalKeypoints");
+
+  const list = notes || academicNotesList || [];
+  if (totalNotesEl) totalNotesEl.textContent = list.length;
+
+  let totalWords = 0;
+  let totalTasksCount = 0;
+  let totalKeypointsCount = 0;
+
+  list.forEach(n => {
+    totalWords += (n.word_count || 0);
+    if (Array.isArray(n.action_items)) {
+      totalTasksCount += n.action_items.length;
+    } else if (n.content && n.content.includes('- [ ]')) {
+      const matches = n.content.match(/- \[[ xX]\]/g);
+      if (matches) totalTasksCount += matches.length;
+    }
+    if (n.key_points && typeof n.key_points === "string") {
+      const kpLines = n.key_points.split('\n').filter(l => l.trim().startsWith('-') || l.trim().startsWith('*'));
+      totalKeypointsCount += kpLines.length || 1;
+    }
+  });
+
+  if (totalAudioEl) {
+    const minutes = Math.round(totalWords / 140);
+    const hrs = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    totalAudioEl.textContent = `${hrs}h ${String(mins).padStart(2, '0')}m`;
+  }
+
+  if (totalTasksEl) totalTasksEl.textContent = totalTasksCount;
+  if (totalKpEl) totalKpEl.textContent = totalKeypointsCount;
+}
+
+function setNotesCategoryFilter(filterType) {
+  currentAcademicFilter = filterType || 'all';
+  const container = document.getElementById("notesFilterChipsContainer");
+  if (container) {
+    const buttons = container.querySelectorAll(".note-filter-chip");
+    buttons.forEach(btn => {
+      const matches = (btn.getAttribute("data-filter") === currentAcademicFilter);
+      if (matches) {
+        btn.classList.add("active-filter");
+        btn.classList.add("bg-sky-500/20", "text-sky-300", "border-sky-500/40");
+        btn.classList.remove("bg-slate-900", "text-slate-300", "border-slate-800");
+      } else {
+        btn.classList.remove("active-filter");
+        btn.classList.remove("bg-sky-500/20", "text-sky-300", "border-sky-500/40");
+        btn.classList.add("bg-slate-900", "text-slate-300", "border-slate-800");
+      }
+    });
+  }
+
+  applyCurrentNotesFilter();
+}
+
+function applyCurrentNotesFilter() {
+  const searchInput = document.getElementById("notesSearchInput");
+  const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+
+  let list = academicNotesList || [];
+
+  if (currentAcademicFilter === 'academic') {
+    list = list.filter(n => !isMeetingNote(n));
+  } else if (currentAcademicFilter === 'executive') {
+    list = list.filter(isMeetingNote);
+  } else if (currentAcademicFilter === 'has_tasks') {
+    list = list.filter(n => {
+      return (Array.isArray(n.action_items) && n.action_items.length > 0) || (n.content && n.content.includes('- [ ]'));
+    });
+  } else if (currentAcademicFilter === 'has_glossary') {
+    list = list.filter(n => {
+      return (n.key_points && n.key_points.trim().length > 0) || (n.content && (n.content.includes("### Glosario") || n.content.includes("### Puntos Clave")));
+    });
+  }
+
+  if (query) {
+    list = list.filter(n => {
+      const topic = (n.topic || "").toLowerCase();
+      const fname = (n.filename || "").toLowerCase();
+      const date = (n.date || "").toLowerCase();
+      const exc = (n.excerpt || "").toLowerCase();
+      return topic.includes(query) || fname.includes(query) || date.includes(query) || exc.includes(query);
+    });
+  }
+
+  renderAcademicNotesList(list);
+}
+
+function printCurrentAcademicNote() {
+  if (!currentActiveNoteData) {
+    if (typeof showAlert === "function") showAlert("Selecciona un apunte primero para imprimir.");
+    return;
+  }
+  const bodyEl = document.getElementById("noteViewBody");
+  const title = currentActiveNoteData.title || currentActiveNoteData.topic || "Apunte Académico";
+  const meta = document.getElementById("noteViewMeta")?.textContent || "";
+
+  const printWindow = window.open('', '_blank', 'width=800,height=900');
+  if (!printWindow) {
+    window.print();
+    return;
+  }
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>${escapeHtml(title)} - WhisperApp</title>
+      <meta charset="utf-8">
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+      <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; color: #111827; padding: 2.5rem; max-width: 800px; margin: 0 auto; }
+        h1 { font-size: 1.75rem; border-bottom: 2px solid #0284c7; padding-bottom: 0.5rem; color: #0369a1; }
+        h2 { font-size: 1.3rem; margin-top: 1.5rem; color: #1e293b; border-left: 3px solid #0284c7; padding-left: 0.5rem; }
+        h3 { font-size: 1.1rem; margin-top: 1.25rem; color: #334155; }
+        .meta { color: #64748b; font-size: 0.85rem; font-family: monospace; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td { border: 1px solid #cbd5e1; padding: 0.5rem 0.75rem; text-align: left; }
+        th { background: #f8fafc; color: #0f172a; }
+        code { background: #f1f5f9; padding: 0.2rem 0.4rem; border-radius: 4px; font-size: 0.85em; font-family: monospace; }
+        pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+        blockquote { border-left: 3px solid #0284c7; margin: 1rem 0; padding-left: 1rem; color: #475569; font-style: italic; }
+        @media print {
+          body { padding: 0; }
+          @page { margin: 2cm; }
+        }
+      </style>
+    </head>
+    <body>
+      <h1>${escapeHtml(title)}</h1>
+      <div class="meta">${escapeHtml(meta)}</div>
+      <div>${bodyEl.innerHTML}</div>
+      <script>
+        window.onload = function() {
+          setTimeout(function() { window.print(); }, 250);
+        };
+      </script>
+    </body>
+    </html>
+  `);
+  printWindow.document.close();
+}
+
+window.updateAcademicNotesKpis = updateAcademicNotesKpis;
+window.setNotesCategoryFilter = setNotesCategoryFilter;
+window.applyCurrentNotesFilter = applyCurrentNotesFilter;
+window.printCurrentAcademicNote = printCurrentAcademicNote;

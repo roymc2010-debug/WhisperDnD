@@ -11,6 +11,10 @@ var targetProgressPercent = 0.0;
 var progressAnimationRaf = null;
 var progressCurrentStage = null;
 var isYoutubeStepper = false;
+var progressTrackingRun = 0;
+var progressIndeterminate = false;
+var progressGenerationLabel = "";
+var progressProviderWaitMessage = "Gemini está procesando la solicitud. La duración depende del servicio de Google; la app necesita mantener la conexión a internet para recibir la respuesta.";
 
 function generateTaskId() {
   return 'task_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
@@ -20,6 +24,7 @@ function showProcessingCard(title = "", desc = "") {
   const card = document.getElementById("processingCard");
   if (card) {
     card.classList.remove("hidden");
+    if (document.getElementById("viewProcess")) setActiveView("process");
     card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   if (title) {
@@ -118,6 +123,7 @@ function hideErrorCard() {
     card.classList.add("hidden");
     card.classList.remove("flex");
   }, 150);
+  if (typeof hideAlert === "function") hideAlert();
 }
 
 function copyErrorDetails() {
@@ -147,6 +153,22 @@ function retryLastAction() {
   }
 }
 
+function renderGenerationProgress(generation) {
+  const element = document.getElementById("procGenerationElapsed");
+  if (!element) return;
+  progressIndeterminate = Boolean(generation && !generation.finished_at && generation.phase !== "completed" && generation.phase !== "failed");
+  progressGenerationLabel = generation?.label || (generation?.phase === "waiting_response" ? "Esperando respuesta de Gemini" : "Procesando con Gemini");
+  element.hidden = !generation;
+  const description = document.getElementById("procStepDesc");
+  if (description && (generation || description.textContent === progressProviderWaitMessage)) {
+    description.textContent = generation?.phase === "waiting_response" && progressIndeterminate ? progressProviderWaitMessage : "";
+  }
+  element.textContent = generation ? "Tiempo en esta etapa: " + formatSeconds(generation.phase_elapsed_seconds) : "";
+  if (progressIndeterminate) stopProgressAnimationLoop();
+  renderProgressDOM(currentProgressPercent);
+  if (!progressIndeterminate) startProgressAnimationLoop();
+}
+
 function renderProgressDOM(val) {
   const clamped = Math.max(0.0, Math.min(100.0, val));
   // Muestra siempre el porcentaje con precisión de un decimal (ej: 42.5%)
@@ -154,36 +176,42 @@ function renderProgressDOM(val) {
   const percentEl = document.getElementById("progressBarPercent");
   const fillEl = document.getElementById("progressBarFill");
 
-  if (percentEl) percentEl.textContent = formatted;
+  if (percentEl) percentEl.textContent = progressIndeterminate ? "En curso" : formatted;
   if (fillEl) fillEl.style.width = formatted;
+  const track = document.getElementById("progressBarTrack");
+  if (track) {
+    if (progressIndeterminate) {
+      track.classList.add("progress-indeterminate");
+      track.removeAttribute("aria-valuenow");
+      track.setAttribute("aria-valuetext", progressGenerationLabel);
+    } else {
+      track.classList.remove("progress-indeterminate");
+      track.setAttribute("aria-valuenow", clamped.toFixed(1));
+      track.setAttribute("aria-valuetext", formatted);
+    }
+  }
   updateStageHighlights(clamped, progressCurrentStage);
 }
 
 function startProgressAnimationLoop() {
-  if (progressAnimationRaf) return;
-
-  const tick = () => {
-    let diff = targetProgressPercent - currentProgressPercent;
-
-    if (diff > 0.05) {
-      // Easing suave hacia el porcentaje real reportado por el backend (nunca retrocede)
-      const step = Math.max(0.02, diff * 0.15);
-      currentProgressPercent = Math.min(targetProgressPercent, currentProgressPercent + step);
-    } else if (diff > 0) {
-      currentProgressPercent = targetProgressPercent;
-    }
-
+  stopProgressAnimationLoop();
+  if (progressIndeterminate) return;
+  const from = currentProgressPercent;
+  const to = Math.max(from, targetProgressPercent);
+  const reduceMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion || to - from < 0.05) {
+    currentProgressPercent = to;
+    renderProgressDOM(to);
+    return;
+  }
+  const started = performance.now();
+  const tick = now => {
+    const fraction = Math.max(0, Math.min(1, (now - started) / 900));
+    const eased = 1 - Math.pow(1 - fraction, 3);
+    currentProgressPercent = from + (to - from) * eased;
     renderProgressDOM(currentProgressPercent);
-
-    if (currentTaskId && (targetProgressPercent - currentProgressPercent) > 0.05) {
-      progressAnimationRaf = requestAnimationFrame(tick);
-    } else if ((targetProgressPercent - currentProgressPercent) > 0.05) {
-      progressAnimationRaf = requestAnimationFrame(tick);
-    } else {
-      progressAnimationRaf = null;
-    }
+    progressAnimationRaf = fraction < 1 ? requestAnimationFrame(tick) : null;
   };
-
   progressAnimationRaf = requestAnimationFrame(tick);
 }
 
@@ -195,6 +223,9 @@ function stopProgressAnimationLoop() {
 }
 
 function startProgressTracking(taskId, initialTitle, initialDesc) {
+  const trackingRun = ++progressTrackingRun;
+  let polling = false;
+  renderGenerationProgress(null);
   currentTaskId = taskId;
   currentProgressPercent = 0.0;
   targetProgressPercent = 0.0;
@@ -213,17 +244,20 @@ function startProgressTracking(taskId, initialTitle, initialDesc) {
   startProgressAnimationLoop();
 
   progressPollInterval = setInterval(async () => {
-    if (!currentTaskId) return;
+    if (!currentTaskId || polling) return;
+    const polledTaskId = currentTaskId;
+    polling = true;
     try {
       const res = await fetch(`/api/task/status?task_id=${encodeURIComponent(currentTaskId)}`);
       if (res.ok) {
         const data = await res.json();
+        if (trackingRun !== progressTrackingRun || polledTaskId !== currentTaskId) return;
         if (data && data.status === 'error') {
           if (progressPollInterval) {
             clearInterval(progressPollInterval);
             progressPollInterval = null;
           }
-          showErrorCard(data.error_message || data.message || "Error durante el procesamiento.");
+          showErrorCard(data);
           return;
         }
         if (data && data.status === 'cancelled') {
@@ -238,10 +272,13 @@ function startProgressTracking(taskId, initialTitle, initialDesc) {
         }
         if (data && typeof data.percent === 'number') {
           updateProgressBar(data.percent, data.step, data.message, data.stage);
+          renderGenerationProgress(data.generation);
         }
       }
     } catch (err) {
-      console.warn("Error polling task status:", err);
+      console.warn("No se pudo actualizar el estado del proceso.");
+    } finally {
+      polling = false;
     }
   }, 1000);
 }
@@ -254,13 +291,13 @@ function setStageElementState(el, state) {
 
   if (state === "active") {
     el.className = `${baseClasses} border border-amber-500/60 bg-amber-950/30 ring-1 ring-amber-500/50 shadow-md shadow-amber-900/20`;
-    if (icon) icon.textContent = "⚡";
+    if (icon) WhisperIcons.set(icon, "process");
   } else if (state === "completed") {
     el.className = `${baseClasses} border border-emerald-500/40 bg-emerald-950/20`;
-    if (icon) icon.textContent = "✓";
+    if (icon) WhisperIcons.set(icon, "check");
   } else {
     el.className = `${baseClasses} border border-slate-800 bg-slate-950/60 opacity-60`;
-    if (icon) icon.textContent = "⏳";
+    if (icon) WhisperIcons.set(icon, "clock");
   }
 
   if (isHidden) {
@@ -430,6 +467,8 @@ function updateStageHighlights(p, stage = null) {
 }
 
 function finishProgressTracking(success = true) {
+  progressTrackingRun++;
+  progressIndeterminate = false;
   if (progressPollInterval) {
     clearInterval(progressPollInterval);
     progressPollInterval = null;
@@ -497,12 +536,12 @@ async function cancelCurrentTask() {
   const btnFile = document.getElementById("btnFile");
   if (btnFile) {
     btnFile.disabled = false;
-    btnFile.innerHTML = `<span>✨</span> <span>Procesar Grabación</span>`;
+    btnFile.innerHTML = `<span><span data-ui-icon=process aria-hidden=true></span></span> <span>Procesar Grabación</span>`;
   }
   const btnYt = document.getElementById("btnYoutube");
   if (btnYt) {
     btnYt.disabled = false;
-    btnYt.innerHTML = `<span>✨</span> <span>Descargar y Procesar</span>`;
+    btnYt.innerHTML = `<span><span data-ui-icon=process aria-hidden=true></span></span> <span>Descargar y Procesar</span>`;
   }
   const btnStop = document.getElementById("btnStopRecording");
   const btnStart = document.getElementById("btnStartRecording");

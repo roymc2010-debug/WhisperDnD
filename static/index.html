@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es" class="dark" data-theme="copper">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090a0f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,44 +16,24 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="/static/icon-512.png">
   <title>WhisperDnD & Study - Diario de Campañas y Asistente Académico</title>
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-tailwind.config = {
-  darkMode: 'class',
-  theme: {
-extend: {
-  colors: {
-brand: {
-  50: '#eef2ff',
-  500: '#6366f1',
-  600: '#4f46e5',
-  700: '#4338ca',
-},
-dnd: {
-  red: '#e11d48',
-  gold: '#f59e0b',
-}
-  }
-}
-  }
-}
-  </script>
+  <link rel="stylesheet" href="/static/vendor/tailwind.css?v=usage-profiles-20261031">
   <!-- Marked.js for rendering markdown chronicles -->
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="/static/vendor/marked.umd.js"></script>
   <!-- KaTeX for math and formula rendering -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="/static/vendor/katex.min.css">
+  <script defer src="/static/vendor/katex.min.js"></script>
+  <script defer src="/static/vendor/auto-render.min.js"></script>
   <script>
 window.addEventListener('error', function(e) {
   console.warn('[WhisperDnD Global Error Listener]:', e.message, 'at', e.filename, 'line', e.lineno);
 });
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css">
+
+  <link rel="stylesheet" href="/static/styles.css?v=measured-progress-20261109-2">
+  <link rel="stylesheet" href="/static/desktop.css?v=recording-parts-20261103-1">
+  <script>
+  try { var t = localStorage.getItem('whisper_desktop_theme'); if (['copper','graphite','midnight','wine','paper','sky'].includes(t)) document.documentElement.dataset.theme = t; } catch (_) {}
+  </script>
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen overflow-hidden flex flex-col md:flex-row selection:bg-indigo-500 selection:text-white theme-dnd">
 
@@ -116,7 +96,7 @@ class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-medium flex items
   <button id="navBtnCharacter" onclick="setActiveView('character')" type="button"
 class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-medium flex items-center gap-3 transition-all duration-150 cursor-pointer active:scale-[0.98] text-slate-400 hover:text-slate-200 hover:bg-white/5 border border-transparent">
 <svg class="w-4 h-4 shrink-0 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
-<span>Mi Personaje</span>
+<span>Mis personajes</span>
   </button>
 
   <!-- 3. Historial de Apuntes (Work & Study only) -->
@@ -133,35 +113,16 @@ class="hidden w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-medium fle
 
 <!-- Sidebar Footer -->
 <div class="p-3 border-t border-slate-800 space-y-2 relative">
-  <div id="systemStatusContainer" class="relative">
-<button onclick="setActiveView('settings')" class="w-full text-left px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-medium hover:bg-amber-500/20">⚠️ Configuración Requerida</button>
-  </div>
-
-  <!-- Indicador de Cuota de API (Tokens & Presupuesto) -->
-  <div id="apiQuotaContainer" class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1.5 transition-all" title="Consumo y estado estimado de cuotas API de Gemini y Groq">
-<div class="flex items-center justify-between">
-  <span class="text-slate-400 flex items-center gap-1.5 text-[11px] font-medium">
-<span id="quotaStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-<span>Cuota APIs:</span>
-  </span>
-  <span id="quotaPercentDisplay" class="font-mono font-bold text-emerald-400 tabular-nums text-xs">100.0%</span>
-</div>
-<div class="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden border border-slate-800/80">
-  <div id="quotaProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 100%;"></div>
-</div>
-<div class="flex items-center justify-between text-[10px] text-slate-500 font-mono">
-  <span id="quotaTokensSummary">Gemini + Groq</span>
-  <span id="quotaStatusSummary" class="text-emerald-400 font-semibold">Óptima</span>
-</div>
-  </div>
+  <div id="systemStatusContainer" hidden></div>
 
   <!-- Botón de Ajustes -->
   <div>
 <button id="btnSettingsSidebar" onclick="setActiveView('settings')" type="button"
   title="Ajustes, credenciales de API y audio"
   class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-amber-300 hover:bg-white/5 border border-white/10 transition-colors duration-150 cursor-pointer active:scale-[0.98]">
-  <span class="text-sm">⚙️</span>
-  <span>Ajustes & APIs</span>
+  <span class="text-sm"><span data-ui-icon=settings aria-hidden=true></span></span>
+  <span>Ajustes y APIs</span>
+  <span id="settingsApiWarning" class="settings-api-warning" hidden><span data-ui-icon=warning aria-hidden=true></span></span>
 </button>
   </div>
 </div>
@@ -185,16 +146,17 @@ class="hidden w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-medium fle
 <button id="mobileSwitchWork" onclick="setWorkspace('work_and_study')" type="button" class="min-h-[36px] px-2.5 py-1 rounded text-xs font-medium text-slate-400">Work</button>
   </div>
   <span id="mobileDriveSyncIndicator" class="hidden min-h-[36px] inline-flex items-center justify-center px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-emerald-400 border border-white/10" title="Google Drive">
-☁️
+<span data-ui-icon=cloud aria-hidden=true></span>
   </span>
   <div id="mobileQuotaIndicator" class="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-slate-800 text-emerald-400 border border-white/10" title="Cuota de API disponible">
-<span id="mobileQuotaDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-<span id="mobileQuotaPercent" class="tabular-nums">100%</span>
+<span id="mobileQuotaDot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+<span id="mobileQuotaPercent" class="tabular-nums">Sin datos</span>
   </div>
   <button id="btnMobileSettings" onclick="setActiveView('settings')" type="button" title="Ajustes de API y Audio"
 class="min-h-[36px] w-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm border border-white/10 active:scale-95 transition cursor-pointer">
-⚙️
-  </button>
+<span data-ui-icon=settings aria-hidden=true></span>
+  <span id="mobileSettingsApiWarning" class="settings-api-warning" hidden><span data-ui-icon=warning aria-hidden=true></span></span>
+</button>
   <span id="headerRecordingBadge" class="hidden min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20">
 <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
 <span>REC</span>
@@ -217,7 +179,7 @@ class="min-h-[36px] w-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-sla
 <button id="mobileNavBtnCharacter" onclick="setActiveView('character')" type="button"
   class="flex-1 min-h-[48px] py-1 flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-400 active:scale-95 transition cursor-pointer">
   <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
-  <span>Personaje</span>
+  <span>Mis personajes</span>
 </button>
 <button id="mobileNavBtnHistory" onclick="setActiveView('history')" type="button"
   class="hidden flex-1 min-h-[48px] py-1 flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-400 active:scale-95 transition cursor-pointer">
@@ -253,7 +215,7 @@ class="min-h-[36px] w-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-sla
 <div>
   <div class="flex items-center gap-2">
 <h2 class="text-sm font-bold text-amber-300 font-fantasy tracking-wide">Diario Vivo de Campaña (Grimorio)</h2>
-<span id="campaignLastSessionBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+<span id="campaignLastSessionBadge" role="status" aria-live="polite" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700">
   Sin Campaña Seleccionada
 </span>
   </div>
@@ -262,33 +224,26 @@ class="min-h-[36px] w-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-sla
   </div>
 
   <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
-<div class="flex items-center gap-2 flex-1 md:flex-initial">
-  <label for="campaignNameInput" class="text-xs text-slate-400 font-medium whitespace-nowrap">Campaña:</label>
-  <input type="text" id="campaignNameInput" value="" placeholder="Escribe o selecciona tu campaña..." 
-oninput="onCampaignChange()" onchange="onCampaignChange()" list="campaignListOptions"
-class="min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 focus:ring-2 focus:ring-amber-500 outline-none w-48 font-medium">
+<div class="flex items-center gap-2 flex-1 md:flex-initial" id="campaignSelectorGroup">
+  <label for="campaignSelect" class="text-xs text-slate-400 font-medium whitespace-nowrap">Campaña:</label>
+  <div class="relative flex items-center gap-1.5">
+    <select id="campaignSelect" onchange="onCampaignSelectDropdownChange(this.value)"
+      class="min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:ring-2 focus:ring-amber-500 outline-none w-52 font-medium cursor-pointer">
+      <option value="">-- Seleccionar Campaña --</option>
+    </select>
+    <input type="text" id="campaignNameInput" value="" placeholder="Nombre de la nueva campaña..."
+      onchange="onCampaignChange()"
+      class="hidden min-h-[44px] bg-slate-950 border border-amber-500 rounded-xl px-3.5 py-2 text-xs text-slate-200 focus:ring-2 focus:ring-amber-500 outline-none w-52 font-medium">
+    <button type="button" id="btnCancelNewCampaign" onclick="toggleNewCampaignMode(false)" title="Volver a la lista de campañas existentes" class="hidden min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white text-xs cursor-pointer">✕</button>
+  </div>
   <datalist id="campaignListOptions"></datalist>
-  <button type="button" id="btnMyCampaigns" onclick="toggleCampaignManagerModal(true)" 
-title="Ver y administrar mis campañas guardadas"
-class="btn-subtle min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold cursor-pointer shrink-0">
-<svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-<span class="text-slate-200">Mis Campañas</span>
-  </button>
-  <button type="button" id="btnImportCampaign" onclick="triggerImportCampaign()"
-title="Importar campaña desde archivo ZIP o JSON"
-class="btn-subtle min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold cursor-pointer shrink-0">
-<svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-<span class="text-slate-200">Importar</span>
-  </button>
-  <input type="file" id="campaignImportFileInput" accept=".zip,.json" class="hidden" onchange="handleCampaignImportFile(event)">
 </div>
 <div class="flex items-center gap-2">
   <label for="sessionNumberInput" class="text-xs text-slate-400 font-medium whitespace-nowrap">Sesión #:</label>
   <div class="relative flex items-center gap-1.5">
 <input type="number" id="sessionNumberInput" min="1" value="" placeholder="-" disabled
-  title="Número de sesión. En Vivo se bloquea para avance continuo; en Archivo/URL es editable para reprocesar."
+  title="En vivo se asigna la siguiente sesión automáticamente. Usa Regrabar para elegir una sesión guardada."
   class="w-16 min-h-[40px] bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-400 text-center font-bold font-mono cursor-not-allowed outline-none select-none transition duration-150">
-<span id="sessionLockBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800 text-slate-400 border border-slate-700">🔒 En Vivo</span>
   </div>
 </div>
 <div class="flex items-center gap-1.5">
@@ -301,10 +256,18 @@ Regrabar / Reemplazar
 <button onclick="loadCurrentCampaign()" title="Recargar datos de la campaña" class="btn-subtle min-h-[40px] min-w-[40px] p-2 text-slate-300 flex items-center justify-center cursor-pointer">
   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
 </button>
+<aside id="desktopServiceStatus" aria-label="Servicios y cuota">
 <span id="campaignDriveSyncIndicator" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-950 border border-slate-800 text-slate-500 transition-colors select-none" title="Estado de persistencia con Google Drive">
   <span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span>
-  <span>⚠️ Sin conexión a Drive</span>
+  <span><span data-ui-icon=warning aria-hidden=true></span> Sin conexión a Drive</span>
 </span>
+<section id="apiQuotaContainer" data-state="unknown" aria-label="Cuota de procesamiento" title="Cuota estimada disponible">
+  <div class="quota-heading"><span class="quota-label">Tokens disponibles</span><span class="quota-percent"><span id="quotaPercentDisplay">Sin datos</span><span class="quota-available">disponible</span></span></div>
+  <div class="quota-track" aria-hidden="true"><div id="quotaProgressBar" style="width:0%"></div></div>
+  <div class="quota-values"><span id="quotaTokensSummary">Tokens no disponibles</span><span id="quotaStatusSummary" hidden></span></div>
+  <p id="quotaAudioEstimate" class="quota-audio-estimate" role="status" hidden></p>
+</section>
+</aside>
   </div>
 </div>
 
@@ -327,10 +290,10 @@ Regrabar / Reemplazar
   class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/70 rounded-xl p-3 text-xs text-slate-200 placeholder-slate-500 outline-none leading-relaxed resize-y transition"></textarea>
 <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
   <span class="flex items-center gap-1.5">
-<span>💡</span> Si tu partida va por la Sesión #7 o más, describe aquí el trasfondo para que Gemini mantenga la continuidad de tus quests y PNJs.
+<span><span data-ui-icon=lightbulb aria-hidden=true></span></span> Si tu partida va por la Sesión #7 o más, describe aquí el trasfondo para que Gemini mantenga la continuidad de tus quests y PNJs.
   </span>
   <div class="flex items-center gap-2">
-<span id="priorLoreStatusMsg" class="text-[11px] text-emerald-400 font-medium hidden">✓ Guardado</span>
+<span id="priorLoreStatusMsg" class="text-[11px] text-emerald-400 font-medium hidden"><span data-ui-icon=check aria-hidden=true></span> Guardado</span>
 <button type="button" onclick="saveCurrentCampaignLore(true)"
   class="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition cursor-pointer">
   Guardar Lore
@@ -353,13 +316,13 @@ Regrabar / Reemplazar
   </button>
   <button type="button" onclick="addRosterRow()" class="btn-subtle min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 cursor-pointer">
 <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
-<span class="text-slate-300">+ Agregar Jugador</span>
+<span class="text-slate-300">Agregar Jugador</span>
   </button>
   <button type="button" onclick="manualSaveRoster()" class="btn-subtle min-h-[36px] px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer border-emerald-500/30 hover:border-emerald-500/50">
 <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
 <span class="text-emerald-300">Guardar Grupo</span>
   </button>
-  <span id="saveStatusBadge" class="hidden text-emerald-400 text-xs font-semibold animate-pulse">✓ Guardado</span>
+  <span id="saveStatusBadge" class="hidden text-emerald-400 text-xs font-semibold animate-pulse"><span data-ui-icon=check aria-hidden=true></span> Guardado</span>
 </div>
   </div>
 
@@ -368,7 +331,7 @@ Regrabar / Reemplazar
   <table id="roster-table" class="w-full text-left text-xs border-collapse min-w-[700px]">
 <thead>
   <tr class="bg-neutral-950 text-neutral-400 border-b border-neutral-800 font-semibold font-mono text-[11px] uppercase tracking-wider">
-<th class="py-3 px-2 w-[5%] text-center" title="⭐ Mi Personaje: Selecciona cuál es tu personaje en esta campaña">⭐ Mi PJ</th>
+<th class="py-3 px-2 w-[5%] text-center" title=" Mi Personaje: Selecciona cuál es tu personaje en esta campaña"><span data-ui-icon=star aria-hidden=true></span> Mi PJ</th>
 <th class="py-3 px-4 w-[28%]">Personaje & Jugador</th>
 <th class="py-3 px-4 w-[18%]">Especie</th>
 <th class="py-3 px-4 w-[33%]">Clase & Subclase</th>
@@ -545,107 +508,35 @@ Regrabar / Reemplazar
   </div>
 </div>
 
-<div id="workStudyWorkspaceContainer" class="hidden space-y-4 transition-all duration-200">
-  <div class="themed-surface border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-<!-- Sub-Mode Selector + Description Banner -->
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-3.5">
-  <div class="flex items-center gap-2">
-<span class="text-xs font-semibold text-slate-400 uppercase tracking-wider font-mono">Modo de Enfoque:</span>
-<div class="flex items-center p-1 bg-slate-950/80 rounded-xl border border-slate-800 text-xs">
-  <button type="button" id="btnWorkModeAcademic" onclick="setWorkStudySubMode('academic')"
-class="min-h-[34px] px-3 py-1 rounded-lg font-semibold transition-all duration-150 flex items-center gap-1.5 bg-sky-500/20 text-sky-300 border border-sky-500/30 shadow-sm cursor-pointer active:scale-[0.98]">
-<span>🎓</span>
-<span>Guía Académica</span>
-  </button>
-  <button type="button" id="btnWorkModeExecutive" onclick="setWorkStudySubMode('executive')"
-class="min-h-[34px] px-3 py-1 rounded-lg font-medium transition-all duration-150 flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent cursor-pointer active:scale-[0.98]">
-<span>💼</span>
-<span>Minuta Ejecutiva</span>
-  </button>
-</div>
-<input type="hidden" id="workStudySubModeInput" value="academic">
-  </div>
-  
-  <div id="workStudyModeDesc" class="text-xs text-slate-400 flex items-center gap-1.5 font-sans">
-<span class="text-sky-400">💡</span>
-<span>Gemini generará: <strong>Glosario conceptual, fórmulas KaTeX y guía estructurada</strong>.</span>
-  </div>
-</div>
+<div id="workStudyWorkspaceContainer" class="hidden space-y-4">
+  <div class="desktop-work-form">
+    <div class="desktop-work-fields">
+      <div>
+        <label for="workStudyDocumentFormat">Tipo de documento</label>
+        <select id="workStudyDocumentFormat" onchange="setWorkStudyDocumentFormat(this.value)" aria-describedby="workStudyFormatDescription">
+          <option value="academic">Apuntes de estudio</option>
+          <option value="executive">Resumen de reunión</option>
+        </select>
+        <p id="workStudyFormatDescription">Explicaciones, conceptos y material de repaso.</p>
+      </div>
+      <div>
+        <label for="workStudyTopicInput">Título o tema <span class="desktop-optional">(opcional)</span></label>
+        <input type="text" id="workStudyTopicInput" placeholder="Ej. Sistemas de control o reunión de equipo">
+      </div>
+    </div>
+    <details id="workStudyMoreOptions" class="desktop-work-options">
+      <summary>Más opciones <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></summary>
+      <div class="desktop-work-option-fields">
+        <div><label for="workStudyDateInput">Fecha y hora</label><div class="desktop-work-date"><input type="text" id="workStudyDateInput" placeholder="DD/MM/AAAA HH:MM"><button type="button" onclick="setWorkStudyNowDate()">Usar fecha actual</button></div></div>
+        <div><label for="workStudySessionInput">Sesión</label><div class="desktop-number-stepper"><button type="button" onclick="stepWorkStudySession(-1)" aria-label="Reducir número de sesión"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14"/></svg></button><input type="number" id="workStudySessionInput" min="1" value="1"><button type="button" onclick="stepWorkStudySession(1)" aria-label="Aumentar número de sesión"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div></div>
+        <div id="workStudyLanguageOptions"></div>
+      </div>
+    </details>
+    <input type="hidden" id="lectureSubjectInput" value="">
+    <input type="hidden" id="lectureTopicInput" value="">
 
-<!-- Plantillas Rápidas (Preset Chips) -->
-<div class="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
-  <span class="text-[11px] font-mono text-slate-500 uppercase tracking-wider shrink-0 flex items-center gap-1">
-<svg class="w-3 h-3 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-<span>Plantillas:</span>
-  </span>
-  <button type="button" onclick="applyWorkStudyPreset('university')"
-class="work-preset-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-950/80 hover:bg-slate-900 text-slate-300 hover:text-sky-300 border border-slate-800 hover:border-sky-500/30 transition flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-[0.98]">
-<span>🎓 Clase Universitaria</span>
-  </button>
-  <button type="button" onclick="applyWorkStudyPreset('keynote')"
-class="work-preset-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-950/80 hover:bg-slate-900 text-slate-300 hover:text-sky-300 border border-slate-800 hover:border-sky-500/30 transition flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-[0.98]">
-<span>🔬 Conferencia / Keynote</span>
-  </button>
-  <button type="button" onclick="applyWorkStudyPreset('meeting')"
-class="work-preset-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-950/80 hover:bg-slate-900 text-slate-300 hover:text-indigo-300 border border-slate-800 hover:border-indigo-500/30 transition flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-[0.98]">
-<span>💼 Daily / Sync</span>
-  </button>
-  <button type="button" onclick="applyWorkStudyPreset('sprint')"
-class="work-preset-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-950/80 hover:bg-slate-900 text-slate-300 hover:text-indigo-300 border border-slate-800 hover:border-indigo-500/30 transition flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-[0.98]">
-<span>🎯 Planificación Sprint</span>
-  </button>
-  <button type="button" onclick="applyWorkStudyPreset('research')"
-class="work-preset-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-950/80 hover:bg-slate-900 text-slate-300 hover:text-sky-300 border border-slate-800 hover:border-sky-500/30 transition flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-[0.98]">
-<span>📋 Tesis & Investigación</span>
-  </button>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
-  <div class="md:col-span-7">
-<div class="flex items-center justify-between mb-1.5">
-  <label for="workStudyTopicInput" id="labelWorkStudyTopic" class="text-xs font-semibold text-sky-300 flex items-center gap-1.5">
-  <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-<span>Materia o Tema de Estudio:</span>
-</label>
-  <button type="button" onclick="clearWorkStudyTopic()" class="text-[11px] text-slate-500 hover:text-slate-300 transition cursor-pointer">Limpiar</button>
-</div>
-<input type="text" id="workStudyTopicInput" placeholder="Ej. Sistemas de Control, Inteligencia Artificial, Sprint Review Q3..."
-  class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-sky-400 focus:ring-2 focus:ring-sky-500/25 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 placeholder-slate-500 outline-none font-medium">
-  </div>
-
-  <div class="md:col-span-3">
-<div class="flex items-center justify-between mb-1.5">
-  <label for="workStudyDateInput" class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-  <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-  <span>Fecha & Hora:</span>
-</label>
-  <button type="button" onclick="setWorkStudyNowDate()" title="Fijar fecha y hora actual" class="text-[11px] font-mono text-sky-400 hover:text-sky-300 transition flex items-center gap-0.5 cursor-pointer">
-<span>⚡ Ahora</span>
-  </button>
-</div>
-<input type="text" id="workStudyDateInput"
-  class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-sky-400 focus:ring-2 focus:ring-sky-500/25 rounded-xl px-3.5 py-2.5 text-xs text-slate-300 font-mono outline-none">
-  </div>
-
-  <div class="md:col-span-2">
-<label for="workStudySessionInput" id="labelWorkStudySession" class="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center gap-1.5">
-  <span>🔢</span> Reunión / Clase #:
-</label>
-<div class="flex items-center">
-  <button type="button" onclick="stepWorkStudySession(-1)" title="Reducir número" class="min-h-[44px] min-w-[36px] bg-slate-900 hover:bg-slate-800 text-slate-300 border border-r-0 border-slate-700 rounded-l-xl flex items-center justify-center font-bold text-sm cursor-pointer active:scale-95 transition">−</button>
-  <input type="number" id="workStudySessionInput" min="1" value="1" placeholder="1"
-class="w-full min-h-[44px] bg-slate-950 border-y border-slate-700 focus:border-sky-400 text-xs text-slate-200 font-mono text-center outline-none">
-  <button type="button" onclick="stepWorkStudySession(1)" title="Aumentar número" class="min-h-[44px] min-w-[36px] bg-slate-900 hover:bg-slate-800 text-slate-300 border border-l-0 border-slate-700 rounded-r-xl flex items-center justify-center font-bold text-sm cursor-pointer active:scale-95 transition">+</button>
-</div>
   </div>
 </div>
-
-<!-- Hidden legacy inputs for zero API breakage -->
-<input type="hidden" id="lectureSubjectInput" value="">
-<input type="hidden" id="lectureTopicInput" value="">
-<input type="hidden" id="workStudySubjectDisplay" value="">
-  </div>
-</div>
-
 
   <!-- Card Principal de Grabación / Ingesta -->
   <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-6">
@@ -666,25 +557,79 @@ class="w-full min-h-[44px] bg-slate-950 border-y border-slate-700 focus:border-s
   </button>
 </nav>
 
-<!-- Selector de Idioma (Español / Inglés) -->
-<div class="flex items-center gap-1.5 ml-auto">
-  <span class="text-xs text-slate-400 font-medium whitespace-nowrap hidden sm:inline">Idioma:</span>
-  <div class="inline-flex p-0.5 rounded-xl bg-slate-950 border border-slate-800 shadow-inner">
-<button id="langEsBtn" type="button" onclick="setTargetLanguage('es')" 
-  title="Generar crónicas y resúmenes en Español"
-  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-sm cursor-pointer">
-  <span>🇪🇸</span> <span class="font-medium">Español</span>
-</button>
-<button id="langEnBtn" type="button" onclick="setTargetLanguage('en')" 
-  title="Generate chronicles and summaries in English"
-  class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent cursor-pointer">
-  <span>🇺🇸</span> <span class="font-medium">English</span>
-</button>
+<!-- Selectores de Motor, Modelo e Idioma -->
+<div class="flex items-center gap-2 sm:gap-3 ml-auto flex-wrap sm:flex-nowrap">
+  <!-- Selector de Motor (Groq Cloud / Local CPU) -->
+  <div class="flex items-center gap-1">
+    <span class="text-xs text-slate-400 font-medium whitespace-nowrap hidden md:inline">Transcripción:</span>
+    <div role="group" aria-label="Transcripción" class="inline-flex p-0.5 rounded-xl bg-slate-950 border border-slate-800 shadow-inner">
+      <button id="engineGroqBtn" type="button" onclick="setEngine('groq')"
+        aria-pressed="true"
+        title="Transcripción en la nube ultrarrápida con Groq (whisper-large-v3). Requiere GROQ_API_KEY."
+        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 bg-indigo-600 text-white shadow-sm cursor-pointer">
+        <svg class="w-3.5 h-3.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>Groq</span>
+      </button>
+      <button id="engineLocalBtn" type="button" onclick="setEngine('local')"
+        aria-pressed="false"
+        title="Transcripción local en CPU con faster-whisper (int8). No envía audio a Groq ni requiere GROQ_API_KEY."
+        class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent cursor-pointer">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+        <span>Local</span>
+      </button>
+    </div>
   </div>
+
+  <!-- Subselector de Modelo faster-whisper (base / small) -->
+  <div id="localModelSizeContainer" class="hidden items-center gap-1">
+    <span class="text-xs text-slate-400 font-medium whitespace-nowrap hidden lg:inline">Modelo:</span>
+    <div class="inline-flex p-0.5 rounded-xl bg-slate-950 border border-slate-800 shadow-inner">
+      <button id="modelBaseBtn" type="button" onclick="setModelSize('base')"
+        title="Modelo base (~140M parámetros, ligero, balance óptimo para CPU Intel i7-6560U)"
+        class="px-2 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-800 text-emerald-300 border border-emerald-500/30 shadow-sm cursor-pointer">
+        <span>base</span>
+      </button>
+      <button id="modelSmallBtn" type="button" onclick="setModelSize('small')"
+        title="Modelo small (~460M parámetros, mayor precisión fonética, mayor carga de CPU)"
+        class="px-2 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-200 border border-transparent cursor-pointer">
+        <span>small</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Selector de Idioma (Español / Inglés) -->
+  <div class="flex items-center gap-1">
+    <span class="text-xs text-slate-400 font-medium whitespace-nowrap hidden sm:inline">Idioma:</span>
+    <div class="inline-flex p-0.5 rounded-xl bg-slate-950 border border-slate-800 shadow-inner">
+      <button id="langEsBtn" type="button" onclick="setTargetLanguage('es')"
+        title="Generar crónicas y resúmenes en Español"
+        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-sm cursor-pointer">
+         <span class="font-medium">Español</span>
+      </button>
+      <button id="langEnBtn" type="button" onclick="setTargetLanguage('en')"
+        title="Generate chronicles and summaries in English"
+        class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent cursor-pointer">
+         <span class="font-medium">English</span>
+      </button>
+    </div>
+  </div>
+
   <input type="hidden" id="targetLanguage" value="es">
   <input type="hidden" id="transcriptionEngine" value="groq">
   <input type="hidden" id="globalModelSize" value="base">
 </div>
+  </div>
+
+  <!-- Banner informativo cuando el motor Local está activo -->
+  <div id="localEngineNotice" class="hidden text-[11px] text-slate-400 bg-slate-950/70 border border-indigo-500/30 px-3.5 py-2 rounded-xl flex flex-wrap items-center justify-between gap-2 shadow-sm">
+    <div class="flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+      <span><strong class="text-slate-200">faster-whisper local activo:</strong> Inferencia en CPU (int8, Intel i7-6560U). Audio procesado 100% en tu máquina sin enviar datos a Groq ni requerir GROQ_API_KEY.</span>
+    </div>
+    <div class="flex items-center gap-1.5 text-amber-400/90 font-medium">
+      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>La generación de crónicas/apuntes con Gemini se mantiene en la nube (requiere GEMINI_API_KEY).</span>
+    </div>
   </div>
 
   <div id="tabLiveContent" class="space-y-6">
@@ -698,12 +643,12 @@ class="w-full min-h-[44px] bg-slate-950 border-y border-slate-700 focus:border-s
 <button id="btnModeRoleplay" type="button" onclick="setLiveMode('roleplay')"
   title="Modo Partida de Rol: Captura dual (Micrófono + Discord) con Roster y seguimiento de campaña"
   class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-2 bg-slate-800 text-white border border-white/10 shadow-sm">
-  <span>🐉</span> Partida de Rol (D&D / Discord)
+  <span><span data-ui-icon=shield aria-hidden=true></span></span> Partida de Rol (D&D / Discord)
 </button>
 <button id="btnModeClass" type="button" onclick="setLiveMode('class')"
   title="Modo Clase Universitaria: Captura mono (Micrófono único) sin audio de sistema, generando guía académica"
   class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-2 text-slate-400 hover:text-slate-200 border border-transparent">
-  <span>🎓</span> Clase Universitaria (En Persona)
+  <span><span data-ui-icon=graduation aria-hidden=true></span></span> Clase Universitaria (En Persona)
 </button>
   </div>
 </div>
@@ -713,7 +658,7 @@ class="w-full min-h-[44px] bg-slate-950 border-y border-slate-700 focus:border-s
   <summary class="cursor-pointer list-none flex items-center justify-between p-3.5 text-xs text-slate-400 hover:text-slate-200 transition select-none">
 <div class="flex items-center gap-2 font-medium">
   <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-  <span>⚙️ Audio & Dispositivos</span>
+  <span><span data-ui-icon=settings aria-hidden=true></span> Audio & Dispositivos</span>
 </div>
 <div class="flex items-center gap-2 text-[11px] text-slate-500 font-mono">
   <span id="badgeCurrentSourceSummary">Canales & Calibración</span>
@@ -727,11 +672,12 @@ class="w-full min-h-[44px] bg-slate-950 border-y border-slate-700 focus:border-s
   <div class="flex items-center gap-2">
 <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
 <span class="text-xs font-medium text-slate-300">Captura Estéreo PC:</span>
-<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-emerald-300 border border-emerald-500/20">Canal 1 (Mic) + Canal 2 (Discord / Audio)</span>
+<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-emerald-300 border border-emerald-500/20">Canal 1 (Mic) + Canal 2: Audio de Discord (aislado)</span>
   </div>
 </div>
 
 <!-- Dropdowns de Dispositivos (PC Host) -->
+<p id="audioDevicesStatus" role="status" class="text-xs text-slate-400" hidden></p>
 <div id="pcHostDevicesContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
   <div>
 <label for="selectAudioMic" class="block text-xs font-medium text-slate-300 mb-1">
@@ -741,21 +687,21 @@ class="w-full min-h-[44px] bg-slate-950 border-y border-slate-700 focus:border-s
   class="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 outline-none transition cursor-pointer min-h-[40px]">
   <option value="">Cargando micrófonos...</option>
 </select>
-<p class="text-[10px] text-slate-500 mt-1">Canal izquierdo (mono).</p>
+<p class="text-[10px] text-slate-500 mt-1">Canal izquierdo (mono). Se recomienda el micrófono interno Conexant para conservar los audífonos Redmi Buds en estéreo sin degradación.</p>
   </div>
 
   <div id="deviceSpeakerContainer">
 <label for="selectAudioSpeaker" class="block text-xs font-medium text-slate-300 mb-1">
-  Canal 2: Audio de Discord / Audífonos
+  Canal 2: Audio de Discord (aislado)
 </label>
 <select id="selectAudioSpeaker" onchange="onAudioDeviceChange()"
   class="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 outline-none transition cursor-pointer min-h-[40px]">
   <option value="">Cargando audífonos / altavoces...</option>
 </select>
-<p id="speakerWarningHint" class="hidden text-[10px] text-amber-400 mt-1 flex items-center gap-1 font-medium bg-amber-500/10 px-2 py-1 rounded-md border border-amber-500/20">
-  <span>⚠️ Has seleccionado altavoces. Si juegas con audífonos, selecciona tus audífonos aquí para capturar a Discord.</span>
+<p id="speakerWarningHint" class="text-[10px] text-indigo-300 mt-1 flex items-center gap-1 font-medium bg-indigo-500/10 px-2 py-1 rounded-md border border-indigo-500/20">
+  <span><span data-ui-icon=check aria-hidden=true></span> Captura WASAPI directa de la aplicación Discord. Excluye Spotify, YouTube y otras apps del sistema.</span>
 </p>
-<p class="text-[10px] text-slate-500 mt-1">Canal derecho (loopback del sistema).</p>
+<p class="text-[10px] text-slate-500 mt-1">Canal derecho (Discord aislado).</p>
   </div>
 </div>
 
@@ -776,18 +722,18 @@ class="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 t
 <div id="discordLiveStatusBadge" class="text-[11px] px-3 py-1.5 rounded-lg bg-slate-900/90 border border-sky-500/20 flex items-center justify-between mt-2">
   <span id="discordLiveStatusText" class="text-sky-300 flex items-center gap-1.5">
 <span class="w-2 h-2 rounded-full bg-slate-500"></span>
-<span>🎧 Discord: Consultando estado...</span>
+<span><span data-ui-icon=headphones aria-hidden=true></span> Discord: Consultando estado...</span>
   </span>
   <button type="button" onclick="resetDiscordAuth()" title="Forzar reapertura del popup de autorización en Discord" class="text-[10px] text-sky-400 hover:text-sky-200 underline cursor-pointer ml-2">Reautorizar Discord</button>
 </div>
 
 <!-- Toned-down informative notes -->
 <div id="dualChannelBanner" class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-white/5">
-  <span>🎧 Captura dual estéreo: Izquierda = Micrófono &bull; Derecha = Discord/Sistema</span>
+  <span><span data-ui-icon=headphones aria-hidden=true></span> Captura dual estéreo: Izquierda = Micrófono &bull; Derecha = Discord/Sistema</span>
   <span class="font-mono text-[10px]">16 kHz PCM WAV</span>
 </div>
 <div id="singleMicBanner" class="hidden text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-white/5">
-  <span>🎤 Captura mono: Micrófono único optimizado para conferencias y clases</span>
+  <span><span data-ui-icon=mic aria-hidden=true></span> Captura mono: Micrófono único optimizado para conferencias y clases</span>
   <span class="font-mono text-[10px]">16 kHz PCM WAV</span>
 </div>
   </div>
@@ -832,7 +778,7 @@ title="Atenúa o amplifica tu voz antes de grabar">
   <!-- Canal 2: Barra Discord / Audífonos & Ganancia -->
   <div id="meterSpeakerRow" class="space-y-1.5 bg-slate-950/40 p-2.5 rounded-lg border border-white/5">
 <div class="flex justify-between items-center text-[11px] font-mono">
-  <span class="text-slate-300 font-medium">Discord / Sistema (Llamada)</span>
+  <span class="text-slate-300 font-medium">Canal 2: Audio de Discord (aislado)</span>
   <span id="meterSpkValue" class="text-slate-500">—</span>
 </div>
 <div class="w-full bg-slate-950 rounded h-2 overflow-hidden border border-white/5 flex">
@@ -885,6 +831,14 @@ La captura de audio en el servidor se detuvo. El audio grabado está seguro en e
   <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2"/></svg>
   <span id="btnStopRecordingText">Detener y Procesar</span>
 </button>
+
+<!-- Solo Guardar WAV (Prueba sin IA) -->
+<button id="btnStopOnly" onclick="stopRecordingOnly()" disabled type="button"
+  title="Detiene la grabación y guarda el archivo WAV estéreo en disco sin procesarlo con Groq, Gemini ni Drive"
+  class="min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed border border-white/10 text-slate-300 hover:text-white text-xs font-medium transition cursor-pointer flex items-center gap-2">
+  <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+  <span>Solo Guardar WAV</span>
+</button>
   </div>
 </div>
 
@@ -916,7 +870,7 @@ La captura de audio en el servidor se detuvo. El audio grabado está seguro en e
 <div id="localRecordingsContainer" class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-3">
   <div class="flex items-center justify-between">
 <h4 class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-  <span>🎙️</span> <span>Grabaciones Locales Detectadas en tu PC</span>
+  <span><span data-ui-icon=mic aria-hidden=true></span></span> <span>Grabaciones Locales Detectadas en tu PC</span>
 </h4>
 <button type="button" onclick="loadLocalRecordingsList()" class="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium cursor-pointer flex items-center gap-1">
   <span>↻</span> <span>Actualizar</span>
@@ -934,18 +888,18 @@ La captura de audio en el servidor se detuvo. El audio grabado está seguro en e
   ondrop="handleDrop(event)"
   class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-6 text-center transition bg-slate-950/50 hover:bg-slate-950">
   <div class="flex flex-col items-center justify-center space-y-3">
-<span class="text-3xl">🎙️</span>
+<span class="text-3xl"><span data-ui-icon=mic aria-hidden=true></span></span>
 <div>
-  <p class="text-sm text-slate-200 font-semibold">Arrastra aquí tu audio (.wav, .mp3) y su archivo <code class="text-indigo-300 text-xs bg-slate-900 px-1.5 py-0.5 rounded border border-slate-700">.timeline.json</code> juntos</p>
-  <p class="text-xs text-slate-400 mt-1">Puedes arrastrar ambos archivos a la vez o presionar el botón para elegirlos en tu explorador</p>
+  <p class="text-sm text-slate-200 font-semibold">Arrastra los audios de una misma sesión y sus timelines, si los tienes.</p>
+  <p class="text-xs text-slate-400 mt-1">Puedes agregar varias partes consecutivas y ajustar su orden antes de procesar.</p>
 </div>
 
 <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
   <button type="button" onclick="document.getElementById('multiFileInput').click()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs shadow-md shadow-indigo-950/60 hover:shadow-indigo-500/20 transition flex items-center gap-2 cursor-pointer active:scale-95">
-<span>📁</span> <span>Seleccionar ambos archivos a la vez (.wav + .timeline.json)</span>
+<span><span data-ui-icon=folder aria-hidden=true></span></span> <span>Agregar audios y timelines</span>
   </button>
 </div>
-<p class="text-[11px] text-slate-500">💡 Tip: en Windows, mantén presionada la tecla <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-[10px] text-slate-300 font-mono">Ctrl</kbd> para seleccionar ambos archivos en la ventana de exploración.</p>
+<p class="text-[11px] text-slate-500"><span data-ui-icon=lightbulb aria-hidden=true></span> Tip: en Windows, mantén presionada la tecla <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-[10px] text-slate-300 font-mono">Ctrl</kbd> para seleccionar ambos archivos en la ventana de exploración.</p>
   </div>
 
   <!-- Inputs ocultos para selección nativa -->
@@ -960,6 +914,7 @@ onchange="handleIncomingFiles(this)"
   <input 
 type="file" 
 id="audioFileInput" 
+multiple
 accept="audio/*, .mp3, .wav, .m4a, .aac, .ogg, .flac, .webm"
 class="hidden" 
 onchange="handleAudioOnlySelect(this)"
@@ -967,6 +922,7 @@ onchange="handleAudioOnlySelect(this)"
   <input 
 type="file" 
 id="timelineFileInput" 
+multiple
 accept=".json,application/json"
 class="hidden" 
 onchange="handleTimelineOnlySelect(this)"
@@ -979,11 +935,11 @@ onchange="handleTimelineOnlySelect(this)"
   <div id="slotAudioCard" class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800 transition flex flex-col justify-between min-h-[92px]">
 <div class="flex items-center justify-between gap-2 mb-2">
   <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-<span>🎵</span> <span>Pista de Audio</span>
+<span><span data-ui-icon=music aria-hidden=true></span></span> <span>Pista de Audio</span>
 <span class="text-[10px] px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-medium">Requerido</span>
   </span>
   <button id="btnClearAudio" type="button" onclick="clearSelectedAudio(event)" class="text-xs text-slate-400 hover:text-rose-400 font-semibold px-2 py-0.5 rounded hover:bg-slate-800 transition hidden cursor-pointer" title="Quitar audio">
-✕ Quitar
+<span data-ui-icon=close aria-hidden=true></span> Quitar
   </button>
 </div>
 
@@ -1000,6 +956,8 @@ onchange="handleTimelineOnlySelect(this)"
 <span id="slotAudioName" class="font-mono text-xs text-emerald-400 font-semibold truncate"></span>
   </div>
   <p id="slotAudioMeta" class="text-[11px] text-slate-400 tabular-nums pl-4"></p>
+  <ol id="audioPartsList" class="audio-parts-list" aria-label="Partes de la sesión en orden" hidden></ol>
+  <p id="audioPartsHint" class="text-xs text-slate-400" hidden>Se unirán en este orden para generar una sola sesión y una sola crónica.</p>
 </div>
   </div>
 
@@ -1007,11 +965,11 @@ onchange="handleTimelineOnlySelect(this)"
   <div id="slotTimelineCard" class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800 transition flex flex-col justify-between min-h-[92px]">
 <div class="flex items-center justify-between gap-2 mb-2">
   <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-<span>🎧</span> <span>Timeline Discord</span>
+<span><span data-ui-icon=headphones aria-hidden=true></span></span> <span>Timeline Discord</span>
 <span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">Opcional</span>
   </span>
   <button id="btnClearTimeline" type="button" onclick="clearSelectedTimeline(event)" class="text-xs text-slate-400 hover:text-rose-400 font-semibold px-2 py-0.5 rounded hover:bg-slate-800 transition hidden cursor-pointer" title="Quitar timeline">
-✕ Quitar
+<span data-ui-icon=close aria-hidden=true></span> Quitar
   </button>
 </div>
 
@@ -1032,9 +990,24 @@ onchange="handleTimelineOnlySelect(this)"
   </div>
 </div>
 
+<details class="text-xs text-slate-400 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+  <summary class="cursor-pointer font-medium hover:text-slate-200 select-none flex items-center justify-between">
+    <span class="flex items-center gap-1.5">
+      <span>📊</span> <span>Comparación de precisión con texto de referencia (opcional)</span>
+    </span>
+    <span class="text-[10px] text-slate-500 font-mono">WER / CER</span>
+  </summary>
+  <div class="pt-2.5 space-y-1.5">
+    <p class="text-[11px] text-slate-400 leading-relaxed">
+      Pega aquí una transcripción de referencia corregida para calcular métricas objetivas (Word Error Rate / Character Error Rate). Se evalúa en memoria para el informe local de pruebas en <code class="font-mono text-amber-300">outputs/transcription-tests/</code> y no se almacena en disco ni se sincroniza externamente.
+    </p>
+    <textarea id="optionalReferenceTextInput" rows="3" placeholder="Pega aquí la transcripción corregida de referencia..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 placeholder-slate-500 outline-none focus:ring-1 focus:ring-indigo-500 font-mono"></textarea>
+  </div>
+</details>
+
 <div class="flex justify-end">
   <button id="btnFile" onclick="transcribeFile()" disabled class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm px-6 py-2.5 rounded-xl shadow-lg transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-2">
-<span>✨</span> <span>Procesar Grabación</span>
+<span><span data-ui-icon=process aria-hidden=true></span></span> <span>Procesar Grabación</span>
   </button>
 </div>
   </div>
@@ -1052,6 +1025,7 @@ onchange="handleTimelineOnlySelect(this)"
 <span>Procesando sesión...</span>
   </h3>
   <p id="procStepDesc" class="text-xs text-slate-400">Iniciando tareas del pipeline...</p>
+  <p id="procGenerationElapsed" class="text-xs text-slate-300 tabular-nums" hidden></p>
 </div>
 <div class="flex items-center gap-4">
   <button id="btnCancelProcess" onclick="cancelCurrentTask()" type="button" class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 active:scale-[0.98] border border-rose-800/80 text-rose-300 hover:text-white text-xs font-semibold transition duration-150 flex items-center gap-1.5 cursor-pointer shadow-sm shadow-rose-950/50" title="Detener el proceso actual">
@@ -1068,8 +1042,8 @@ onchange="handleTimelineOnlySelect(this)"
 
   <!-- Barra de Progreso Granular -->
   <div class="space-y-2">
-<div class="w-full bg-slate-950 border border-slate-800 rounded-full h-3.5 p-0.5 overflow-hidden shadow-inner">
-  <div id="progressBarFill" class="bg-amber-500 h-full rounded-full transition-all duration-75 ease-out" style="width: 0.0%;"></div>
+<div id="progressBarTrack" role="progressbar" aria-label="Avance por etapas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="w-full bg-slate-950 border border-slate-800 rounded-full h-3.5 p-0.5 overflow-hidden shadow-inner">
+  <div id="progressBarFill" class="bg-amber-500 h-full rounded-full" style="width: 0.0%;"></div>
 </div>
   </div>
 
@@ -1079,7 +1053,7 @@ onchange="handleTimelineOnlySelect(this)"
 <div id="stageAudio" class="hidden p-2.5 rounded-xl border border-slate-800 bg-slate-950/60 text-left space-y-1 transition-all" style="display: none;">
   <div class="flex items-center justify-between">
 <span id="stageAudioStep" class="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Paso 1</span>
-<span class="stage-icon text-xs">⏳</span>
+<span class="stage-icon text-xs"><span data-ui-icon=clock aria-hidden=true></span></span>
   </div>
   <p id="stageAudioTitle" class="text-xs font-semibold text-slate-300">Descarga YouTube</p>
   <p id="stageAudioDesc" class="text-[10px] text-slate-400">0% &ndash; 25% (Extracción)</p>
@@ -1089,7 +1063,7 @@ onchange="handleTimelineOnlySelect(this)"
 <div id="stageTranscribe" class="p-2.5 rounded-xl border border-slate-800 bg-slate-950/60 text-left space-y-1 transition-all">
   <div class="flex items-center justify-between">
 <span id="stageTranscribeStep" class="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Paso 1</span>
-<span class="stage-icon text-xs">⏳</span>
+<span class="stage-icon text-xs"><span data-ui-icon=clock aria-hidden=true></span></span>
   </div>
   <p id="stageTranscribeTitle" class="text-xs font-semibold text-slate-300">Transcripción Groq</p>
   <p id="stageTranscribeDesc" class="text-[10px] text-slate-400">0% &ndash; 70% (Whisper Large-v3)</p>
@@ -1099,7 +1073,7 @@ onchange="handleTimelineOnlySelect(this)"
 <div id="stageGemini" class="p-2.5 rounded-xl border border-slate-800 bg-slate-950/60 text-left space-y-1 transition-all">
   <div class="flex items-center justify-between">
 <span id="stageGeminiStep" class="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Paso 2</span>
-<span class="stage-icon text-xs">⏳</span>
+<span class="stage-icon text-xs"><span data-ui-icon=clock aria-hidden=true></span></span>
   </div>
   <p id="stageGeminiTitle" class="text-xs font-semibold text-slate-300">Análisis Gemini</p>
   <p id="stageGeminiDesc" class="text-[10px] text-slate-400">70% &ndash; 95% (Crónica & Lore)</p>
@@ -1109,7 +1083,7 @@ onchange="handleTimelineOnlySelect(this)"
 <div id="stageDone" class="p-2.5 rounded-xl border border-slate-800 bg-slate-950/60 text-left space-y-1 transition-all">
   <div class="flex items-center justify-between">
 <span id="stageDoneStep" class="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Paso 3</span>
-<span class="stage-icon text-xs">⏳</span>
+<span class="stage-icon text-xs"><span data-ui-icon=clock aria-hidden=true></span></span>
   </div>
   <p id="stageDoneTitle" class="text-xs font-semibold text-slate-300">Grimorio Listo</p>
   <p id="stageDoneDesc" class="text-[10px] text-slate-400">100%</p>
@@ -1121,7 +1095,7 @@ onchange="handleTimelineOnlySelect(this)"
 <div id="npcSpellcheckCard" class="hidden bg-slate-900 border border-amber-500/40 rounded-2xl p-5 shadow-2xl space-y-4 transform scale-95 opacity-0 transition-all duration-150 ease-out origin-center">
   <div class="flex items-center justify-between">
 <div class="flex items-center gap-2.5">
-  <span class="text-xl">✨</span>
+  <span class="text-xl"><span data-ui-icon=process aria-hidden=true></span></span>
   <div>
 <h3 class="text-sm font-bold text-amber-300 font-fantasy">Revisión Ortográfica de PNJs Detectados</h3>
 <p class="text-xs text-slate-400">Verifica o ajusta la ortografía de los personajes no jugadores detectados antes de guardarlos en el Directorio.</p>
@@ -1139,7 +1113,7 @@ onchange="handleTimelineOnlySelect(this)"
   Omitir Corrección
 </button>
 <button type="button" onclick="confirmNpcSpellcheck()" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 active:scale-[0.98] text-white text-xs font-bold shadow-md shadow-amber-900/30 transition duration-150 flex items-center gap-1.5 cursor-pointer">
-  <span>✓</span> Confirmar y Actualizar Grimorio
+  <span><span data-ui-icon=check aria-hidden=true></span></span> Confirmar y Actualizar Grimorio
 </button>
   </div>
 </div>
@@ -1147,12 +1121,12 @@ onchange="handleTimelineOnlySelect(this)"
 <div id="errorCard" class="hidden bg-rose-950/90 border-2 border-rose-500 rounded-2xl p-6 shadow-2xl space-y-4 text-left transition-all">
   <div class="flex items-start gap-4">
 <div class="w-12 h-12 rounded-xl bg-rose-900/70 border border-rose-600 flex items-center justify-center text-2xl flex-shrink-0 text-rose-300">
-  ❌
+  <span data-ui-icon=close aria-hidden=true></span>
 </div>
 <div class="space-y-3 flex-1 min-w-0">
   <div class="flex flex-wrap items-center justify-between gap-2">
 <h3 id="errorCardStageTitle" class="text-base font-bold text-rose-100 flex items-center gap-2">
-  <span>❌</span> <span id="errorCardStageText">Error durante el procesamiento</span>
+  <span><span data-ui-icon=close aria-hidden=true></span></span> <span id="errorCardStageText">Error durante el procesamiento</span>
 </h3>
 <span id="errorCardTypeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-rose-900/80 text-rose-300 border border-rose-700">FALLO</span>
   </div>
@@ -1163,7 +1137,7 @@ onchange="handleTimelineOnlySelect(this)"
   <details id="errorTechDetails" class="group bg-slate-950/90 border border-rose-800/60 rounded-xl overflow-hidden text-xs">
 <summary class="cursor-pointer list-none flex items-center justify-between p-3 text-slate-300 hover:text-white font-mono select-none">
   <span class="flex items-center gap-2">
-<span>🔍</span> Detalles técnicos de depuración (Stacktrace)
+<span><span data-ui-icon=search aria-hidden=true></span></span> Detalles técnicos de depuración (Stacktrace)
   </span>
   <span class="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
 </summary>
@@ -1171,7 +1145,7 @@ onchange="handleTimelineOnlySelect(this)"
   <pre id="errorCardTechnicalDetails" class="p-3 bg-black/70 rounded-lg text-slate-400 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap max-h-48 select-all"></pre>
   <div class="flex justify-end">
 <button type="button" onclick="copyErrorDetails()" id="btnCopyErrorDetails" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
-  <span>📋</span> <span id="btnCopyErrorDetailsText">Copiar Detalles</span>
+  <span><span data-ui-icon=clipboard aria-hidden=true></span></span> <span id="btnCopyErrorDetailsText">Copiar Detalles</span>
 </button>
   </div>
 </div>
@@ -1183,7 +1157,7 @@ onchange="handleTimelineOnlySelect(this)"
   Cerrar
 </button>
 <button id="btnRetryAction" onclick="retryLastAction()" type="button" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-lg shadow-rose-900/40 transition flex items-center gap-2 cursor-pointer">
-  <span>🔄</span> <span>Reintentar</span>
+  <span><span data-ui-icon=refresh aria-hidden=true></span></span> <span>Reintentar</span>
 </button>
   </div>
 </div>
@@ -1195,6 +1169,7 @@ onchange="handleTimelineOnlySelect(this)"
   <!-- Barra superior de metadatos y botones de descarga -->
   <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-800">
 <!-- Metadatos de la sesión -->
+<div id="canonReviewNotice" class="hidden text-sm p-4 border border-amber-500/40 rounded-xl mb-4"><p>Crónica pendiente de revisión. Sus propuestas todavía no se han incorporado a la campaña.</p><a id="btnReviewChronicle" class="underline text-amber-300" href="/static/canon-review.html">Revisar crónica y canon</a></div>
 <div class="flex flex-wrap items-center gap-2">
   <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
 <span id="resCampaignLabel">Campaña</span>: <strong id="resCampaignName" class="text-white">--</strong>
@@ -1211,25 +1186,34 @@ Procesado en: <strong id="resTime" class="text-white tabular-nums">--</strong>
   </span>
 </div>
 
+<!-- Notificación de Informe Local de Prueba -->
+<div id="resTestReportCard" class="hidden w-full text-xs px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-indigo-500/30 flex flex-wrap items-center justify-between gap-2 shadow-inner">
+  <div class="flex items-center gap-2 text-slate-300">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span>📄 <strong class="text-slate-200">Informe local de prueba guardado:</strong> <code id="resTestReportFilename" class="font-mono text-amber-300 font-semibold select-all">--</code></span>
+  </div>
+  <span class="text-[11px] text-slate-400 font-mono">outputs/transcription-tests/</span>
+</div>
+
 <!-- Botones de Acción y Descarga Organizados -->
 <div class="flex flex-wrap items-center gap-2">
   <!-- Grupo 1: Descargas Word (.docx) -->
   <div class="inline-flex items-center rounded-xl bg-slate-950 border border-slate-800 p-0.5 shadow-sm">
 <button id="btnDownloadCurrentSessionDocx" onclick="downloadSessionDocx(null, false)" class="min-h-[34px] px-3 py-1 text-amber-300 hover:text-amber-100 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer active:scale-[0.98]" title="Descargar documento Word completo únicamente de esta sesión grabada">
-  <span>📄</span> <span id="btnDownloadCurrentSessionDocxText">Descargar Sesión (.docx)</span>
+  <span><span data-ui-icon=file aria-hidden=true></span></span> <span id="btnDownloadCurrentSessionDocxText">Descargar Sesión (.docx)</span>
 </button>
 <button id="btnDownloadSessionCleanDocx" onclick="downloadSessionDocx(null, true)" class="min-h-[34px] px-2.5 py-1 text-slate-300 hover:text-white hover:bg-slate-800/80 rounded-lg text-xs font-medium flex items-center gap-1 transition cursor-pointer active:scale-[0.98]" title="Descargar crónica limpia para los jugadores (sin consejos personales)">
-  <span>👥</span> <span>Para Jugadores</span>
+  <span><span data-ui-icon=users aria-hidden=true></span></span> <span>Para Jugadores</span>
 </button>
 <button id="btnDownloadDocx" onclick="downloadCampaignDocx()" class="min-h-[34px] px-2.5 py-1 text-slate-400 hover:text-sky-300 hover:bg-slate-800/80 rounded-lg text-xs font-medium flex items-center gap-1 transition cursor-pointer active:scale-[0.98]" title="Descargar Grimorio completo consolidado de toda la campaña (.docx)">
-  <span id="btnDownloadDocxIcon">📚</span> <span id="btnDownloadDocxText">Toda la Campaña</span>
+  <span id="btnDownloadDocxIcon"><span data-ui-icon=book aria-hidden=true></span></span> <span id="btnDownloadDocxText">Toda la Campaña</span>
 </button>
   </div>
 
   <!-- Grupo 2: Utilidades Rápidas -->
   <div class="inline-flex items-center gap-1">
 <button id="btnDownloadTxt" onclick="downloadTranscriptTxt()" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-medium flex items-center gap-1 transition cursor-pointer active:scale-[0.98]" title="Descargar transcripción completa en formato .txt">
-  <span>⬇️</span> <span id="btnDownloadTxtText">.txt</span>
+  <span><span data-ui-icon=download aria-hidden=true></span></span> <span id="btnDownloadTxtText">.txt</span>
 </button>
 <button onclick="copyCurrentContent()" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-medium flex items-center gap-1 transition cursor-pointer active:scale-[0.98]" title="Copiar contenido actual">
   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg> <span id="copyBtnText">Copiar</span>
@@ -1239,11 +1223,11 @@ Procesado en: <strong id="resTime" class="text-white tabular-nums">--</strong>
   <!-- Grupo 3: Herramientas Avanzadas / Reintento de IA -->
   <div class="relative inline-block" id="aiToolsMenuContainer">
 <button type="button" id="btnAiToolsToggle" onclick="toggleAiToolsMenu()" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-indigo-950/40 hover:bg-indigo-900/60 text-indigo-300 border border-indigo-800/50 text-xs font-medium flex items-center gap-1 transition cursor-pointer active:scale-[0.98]" title="Opciones avanzadas de IA (Re-generar crónica o cambiar idioma)">
-  <span>✨</span> <span>Herramientas IA</span> <svg class="w-3 h-3 ml-0.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+  <span><span data-ui-icon=process aria-hidden=true></span></span> <span>Herramientas IA</span> <svg class="w-3 h-3 ml-0.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
 </button>
 <div id="aiToolsDropdown" class="hidden absolute right-0 mt-1.5 w-72 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl p-1.5 z-50 space-y-1 backdrop-blur-md">
   <button type="button" id="btnReprocessCampaign" onclick="reprocessCampaignChronicle(); closeAiToolsMenu();" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800 text-xs text-slate-200 hover:text-amber-300 flex items-start gap-2.5 cursor-pointer transition" title="Reintento de IA: Vuelve a generar la crónica con Gemini sin volver a transcribir el audio">
-<span id="btnReprocessCampaignIcon" class="mt-0.5 text-base">🔄</span>
+<span id="btnReprocessCampaignIcon" class="mt-0.5 text-base"><span data-ui-icon=refresh aria-hidden=true></span></span>
 <div>
   <div class="font-semibold text-amber-300" id="btnReprocessCampaignText">Regenerar con Gemini</div>
   <div class="text-[11px] text-slate-400 font-normal leading-tight mt-0.5">Vuelve a redactar la historia y extraer misiones sin volver a procesar el audio de 3 horas.</div>
@@ -1261,10 +1245,10 @@ Procesado en: <strong id="resTime" class="text-white tabular-nums">--</strong>
 
   <!-- Botones opcionales de audio -->
   <button id="btnDownloadMd" onclick="downloadCampaignMd()" class="hidden btn-subtle min-h-[34px] px-2.5 py-1 text-slate-200 text-xs font-medium">
-<span id="btnDownloadMdIcon">📑</span> <span id="btnDownloadMdText">Grimorio .md</span>
+<span id="btnDownloadMdIcon"><span data-ui-icon=file aria-hidden=true></span></span> <span id="btnDownloadMdText">Grimorio .md</span>
   </button>
   <button id="btnDownloadAudio" onclick="downloadAudioFile()" class="hidden min-h-[34px] px-2.5 py-1 text-slate-300 hover:text-white bg-slate-800 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer" title="Descargar archivo de audio original (.wav)">
-<span>⬇️</span> <span id="btnDownloadAudioText">Audio</span>
+<span><span data-ui-icon=download aria-hidden=true></span></span> <span id="btnDownloadAudioText">Audio</span>
   </button>
   <button id="btnDeleteOriginalAudio" onclick="deleteOriginalAudio()" class="hidden min-h-[34px] px-2.5 py-1 text-rose-300 hover:text-rose-100 bg-rose-950/40 border border-rose-800/40 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer" title="Eliminar el archivo de audio original grabado en disco">
 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg> <span id="btnDeleteOriginalAudioText">Eliminar audio</span>
@@ -1275,7 +1259,7 @@ Procesado en: <strong id="resTime" class="text-white tabular-nums">--</strong>
   <!-- Banner de Éxito en Google Drive -->
   <div id="driveResultBanner" class="hidden p-3 bg-emerald-950/40 border border-emerald-800/80 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-200 shadow-inner">
 <div class="flex items-center gap-2">
-  <span class="text-base">☁️</span>
+  <span class="text-base"><span data-ui-icon=cloud aria-hidden=true></span></span>
   <span>Grimorio consolidado guardado en <strong>Whisper AI - Transcripciones</strong> (<code id="driveUploadedFileName" class="text-emerald-300 font-mono">Grimorio.docx</code>):</span>
 </div>
 <a id="driveViewLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg shadow transition flex items-center gap-1.5 text-xs">
@@ -1287,7 +1271,7 @@ Procesado en: <strong id="resTime" class="text-white tabular-nums">--</strong>
   <!-- Banner de Retención de Transcripción (YouTube / Archivo Local) -->
   <div id="transcriptRetentionPrompt" class="hidden p-3.5 bg-slate-900 border border-amber-500/40 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-md">
 <div class="flex items-start gap-2.5">
-  <span class="text-lg shrink-0">🗑️</span>
+  <span class="text-lg shrink-0"><span data-ui-icon=trash aria-hidden=true></span></span>
   <div>
 <div class="font-semibold text-amber-300">¿Deseas conservar la transcripción completa de este video/archivo o solo los apuntes estructurados?</div>
 <div class="text-slate-400 text-[11px] mt-0.5">Puedes descartar el texto en bruto para ahorrar espacio; tus apuntes y crónica estructurada ya están guardados.</div>
@@ -1307,16 +1291,16 @@ Conservar Todo
   <!-- Selector de Pestañas de Resultados -->
   <div class="flex items-center gap-1.5 border-b border-slate-800 pb-2 overflow-x-auto no-scrollbar">
 <button id="viewChronicleBtn" onclick="toggleResultTab('chronicle')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold transition flex items-center gap-1.5 text-xs shrink-0 cursor-pointer">
-  <span id="viewChronicleIcon">📖</span> <span id="viewChronicleText">Crónica</span>
+  <span id="viewChronicleIcon"><span data-ui-icon=book aria-hidden=true></span></span> <span id="viewChronicleText">Crónica</span>
 </button>
 <button id="viewKeyPointsBtn" onclick="toggleResultTab('keypoints')" class="hidden px-3 py-1.5 rounded-lg bg-slate-950 text-slate-400 hover:text-slate-200 font-medium transition flex items-center gap-1.5 border border-slate-800 text-xs shrink-0 cursor-pointer">
-  <span id="viewKeyPointsIcon">⭐</span> <span id="viewKeyPointsText">Puntos Clave</span>
+  <span id="viewKeyPointsIcon"><span data-ui-icon=star aria-hidden=true></span></span> <span id="viewKeyPointsText">Puntos Clave</span>
 </button>
 <button id="viewQuestsBtn" onclick="toggleResultTab('quests')" class="px-3 py-1.5 rounded-lg bg-slate-950 text-slate-400 hover:text-slate-200 font-medium transition flex items-center gap-1.5 border border-slate-800 text-xs shrink-0 cursor-pointer">
-  <span id="viewQuestsIcon">🗺️</span> <span id="viewQuestsText">Misiones</span> (<span id="questCountBadge">0</span>)
+  <span id="viewQuestsIcon"><span data-ui-icon=map aria-hidden=true></span></span> <span id="viewQuestsText">Misiones</span> (<span id="questCountBadge">0</span>)
 </button>
 <button id="viewNpcsBtn" onclick="toggleResultTab('npcs')" class="px-3 py-1.5 rounded-lg bg-slate-950 text-slate-400 hover:text-slate-200 font-medium transition flex items-center gap-1.5 border border-slate-800 text-xs shrink-0 cursor-pointer">
-  <span>🎭</span> PNJs (<span id="npcCountBadge">0</span>)
+  <span><span data-ui-icon=users aria-hidden=true></span></span> PNJs (<span id="npcCountBadge">0</span>)
 </button>
 <button id="viewPcsBtn" onclick="toggleResultTab('pcs')" class="px-3 py-1.5 rounded-lg bg-slate-950 text-slate-400 hover:text-slate-200 font-medium transition flex items-center gap-1.5 border border-slate-800 text-xs shrink-0 cursor-pointer">
   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> PCs (<span id="pcCountBadge">0</span>)
@@ -1330,12 +1314,12 @@ Conservar Todo
   </div>
 
   <!-- Vista 1: Crónica de la Sesión Actual (Previously On, Crónica, Cierre, Markus Coaching) -->
-  <div id="chronicleView" class="bg-slate-950 rounded-xl p-6 border border-slate-800 max-h-[600px] overflow-y-auto prose-dnd text-sm">
+  <div id="chronicleView" class="w-full bg-slate-950 rounded-xl p-6 border border-slate-800 max-h-[600px] overflow-y-auto prose-dnd text-sm">
 <!-- Renderizado de Markdown -->
   </div>
 
   <!-- Vista: Puntos Clave y Glosario (Work & Study) -->
-  <div id="keyPointsView" class="hidden bg-slate-950 rounded-xl p-6 border border-slate-800 max-h-[600px] overflow-y-auto prose-dnd text-sm">
+  <div id="keyPointsView" class="hidden w-full bg-slate-950 rounded-xl p-6 border border-slate-800 max-h-[600px] overflow-y-auto prose-dnd text-sm">
 <!-- Renderizado de Markdown de Puntos Clave y Glosario -->
   </div>
 
@@ -1343,7 +1327,7 @@ Conservar Todo
   <div id="questsView" class="hidden bg-slate-950 rounded-xl p-6 border border-slate-800 max-h-[600px] overflow-y-auto space-y-4">
 <div class="flex items-center justify-between border-b border-slate-800 pb-3">
   <h3 id="questsViewTitle" class="text-sm font-bold text-amber-300 font-fantasy flex items-center gap-2">
-<span id="questsViewIcon">🗺️</span> <span id="questsViewHeading">Registro Maestro de Misiones (Master Quest Log)</span>
+<span id="questsViewIcon"><span data-ui-icon=map aria-hidden=true></span></span> <span id="questsViewHeading">Registro Maestro de Misiones (Master Quest Log)</span>
   </h3>
   <span id="questsViewSubtitle" class="text-xs text-slate-400">Marca los sub-objetivos conforme la mesa avance</span>
 </div>
@@ -1356,11 +1340,11 @@ Conservar Todo
   <div id="npcsView" class="hidden bg-slate-950 rounded-xl p-6 border border-slate-800 max-h-[600px] overflow-y-auto space-y-4">
 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
   <h3 class="text-sm font-bold text-amber-300 font-fantasy flex items-center gap-2">
-<span>🎭</span> Directorio Universal de Personajes (NPCs)
+<span><span data-ui-icon=users aria-hidden=true></span></span> Directorio Universal de Personajes (NPCs)
   </h3>
   <div class="flex flex-wrap items-center gap-2">
 <button type="button" onclick="triggerManualNpcSpellcheck()" title="Revisar o ajustar ortografía de los PNJs registrados" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-amber-300 text-xs font-semibold border border-amber-500/30 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
-  <span>✨</span> <span>Revisar Ortografía</span>
+  <span><span data-ui-icon=process aria-hidden=true></span></span> <span>Revisar Ortografía</span>
 </button>
 <input type="text" id="npcSearchInput" oninput="filterNpcs()" placeholder="Filtrar PNJ por nombre o rol..." 
   class="w-full sm:w-64 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 outline-none placeholder-slate-500">
@@ -1372,19 +1356,19 @@ Conservar Todo
 <span>Todos</span> <span id="npcCountAll" class="ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800/80 font-mono tabular-nums text-slate-300">0</span>
   </button>
   <button type="button" onclick="setNpcCategoryFilter('clave')" data-npc-filter="clave" class="npc-filter-chip px-2.5 py-1 rounded-full text-xs font-medium transition cursor-pointer border bg-slate-900/80 border-slate-800 text-slate-400 hover:text-amber-300 hover:border-amber-500/30 active:scale-95">
-<span>👑 Claves</span> <span id="npcCountClave" class="ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800/80 font-mono tabular-nums text-amber-400">0</span>
+<span><span data-ui-icon=crown aria-hidden=true></span> Claves</span> <span id="npcCountClave" class="ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800/80 font-mono tabular-nums text-amber-400">0</span>
   </button>
   <button type="button" onclick="setNpcCategoryFilter('aliado')" data-npc-filter="aliado" class="npc-filter-chip px-2.5 py-1 rounded-full text-xs font-medium transition cursor-pointer border bg-slate-900/80 border-slate-800 text-slate-400 hover:text-cyan-300 hover:border-cyan-500/30 active:scale-95">
-<span>🛡️ Aliados</span> <span id="npcCountAliado" class="ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800/80 font-mono tabular-nums text-cyan-400">0</span>
+<span><span data-ui-icon=shield aria-hidden=true></span> Aliados</span> <span id="npcCountAliado" class="ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800/80 font-mono tabular-nums text-cyan-400">0</span>
   </button>
   <button type="button" onclick="setNpcCategoryFilter('invocacion')" data-npc-filter="invocacion" class="npc-filter-chip px-2.5 py-1 rounded-full text-xs font-medium transition cursor-pointer border bg-slate-900/80 border-slate-800 text-slate-400 hover:text-purple-300 hover:border-purple-500/30 active:scale-95">
-<span>🐾 Invocaciones</span> <span id="npcCountInvocacion" class="ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800/80 font-mono tabular-nums text-purple-400">0</span>
+<span><span data-ui-icon=paw aria-hidden=true></span> Invocaciones</span> <span id="npcCountInvocacion" class="ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800/80 font-mono tabular-nums text-purple-400">0</span>
   </button>
   <button type="button" onclick="setNpcCategoryFilter('amenaza')" data-npc-filter="amenaza" class="npc-filter-chip px-2.5 py-1 rounded-full text-xs font-medium transition cursor-pointer border bg-slate-900/80 border-slate-800 text-slate-400 hover:text-rose-300 hover:border-rose-500/30 active:scale-95">
-<span>💀 Enemigos</span> <span id="npcCountAmenaza" class="ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800/80 font-mono tabular-nums text-rose-400">0</span>
+<span><span data-ui-icon=warning aria-hidden=true></span> Enemigos</span> <span id="npcCountAmenaza" class="ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800/80 font-mono tabular-nums text-rose-400">0</span>
   </button>
   <button type="button" onclick="setNpcCategoryFilter('interaccion_contexto')" data-npc-filter="interaccion_contexto" class="npc-filter-chip px-2.5 py-1 rounded-full text-xs font-medium transition cursor-pointer border bg-slate-900/80 border-slate-800 text-slate-400 hover:text-emerald-300 hover:border-emerald-500/30 active:scale-95">
-<span>⚔️ Interacción</span> <span id="npcCountInteraccion" class="ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800/80 font-mono tabular-nums text-emerald-400">0</span>
+<span><span data-ui-icon=swords aria-hidden=true></span> Interacción</span> <span id="npcCountInteraccion" class="ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800/80 font-mono tabular-nums text-emerald-400">0</span>
   </button>
 </div>
 <div id="npcsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1409,7 +1393,7 @@ Conservar Todo
   </div>
 
   <!-- Vista 4: Grimorio Completo (.md) -->
-  <div id="journalView" class="hidden bg-slate-950 rounded-xl p-6 border border-slate-800 max-h-[600px] overflow-y-auto prose-dnd text-sm">
+  <div id="journalView" class="hidden w-full bg-slate-950 rounded-xl p-6 border border-slate-800 max-h-[600px] overflow-y-auto prose-dnd text-sm">
 <div id="grimorio-content">
   <!-- Renderizado del Grimorio Consolidado Completo -->
 </div>
@@ -1437,8 +1421,8 @@ Conservar Todo
   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
 </div>
 <div>
-  <h2 class="text-sm font-bold text-amber-300 font-fantasy tracking-wide">Mi Personaje</h2>
-  <p class="text-xs text-slate-400">Crea un perfil con el trasfondo de tu personaje y vincúlalo a la campaña que quieras</p>
+  <h2 class="text-sm font-bold text-amber-300 font-fantasy tracking-wide">Mis personajes</h2>
+  <p class="text-xs text-slate-400">Crea y consulta tus personajes y conserva el trasfondo de cada uno por campaña</p>
 </div>
   </div>
 
@@ -1502,7 +1486,7 @@ id="chkIsUserCharacter"
 checked
 class="w-4 h-4 rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-amber-500/50 accent-amber-500"
   />
-  <span>Marcar como mi personaje activo principal (⭐) en esta campaña</span>
+  <span>Marcar como mi personaje activo principal en esta campaña</span>
 </label>
   </div>
   <p class="text-[11px] text-slate-500">Puedes tener múltiples personajes en una campaña; cada uno conserva su propia historia individual.</p>
@@ -1512,7 +1496,7 @@ class="w-4 h-4 rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-a
 <div class="space-y-2">
   <div class="flex items-center justify-between">
 <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Historia y Trasfondo</label>
-<span id="characterBackstorySavedBadge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">✓ Guardado</span>
+<span id="characterBackstorySavedBadge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><span data-ui-icon=check aria-hidden=true></span> Guardado</span>
   </div>
 
   <!-- Guía visual y de ayuda separada (no seleccionable en el fondo del textarea) -->
@@ -1550,7 +1534,7 @@ Guardar
 
   <!-- Nota -->
   <div class="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-xs text-amber-300/80 flex gap-3">
-<span class="text-base shrink-0">💡</span>
+<span class="text-base shrink-0"><span data-ui-icon=lightbulb aria-hidden=true></span></span>
 <div>
   <strong class="font-semibold text-amber-300">¿Cómo funciona?</strong> Cuando proceses una sesión de la campaña vinculada, Gemini usará este trasfondo para el coaching: te dirá si te saliste de personaje en alguna escena específica, y te sugerirá momentos del trasfondo que podías haber usado y no usaste.
 </div>
@@ -1563,55 +1547,83 @@ Guardar
 <!-- ================================================================= -->
 <section id="viewWiki" class="hidden w-full max-w-7xl mx-auto space-y-5">
   <!-- Barra Superior: Selector de Campaña & Exportación -->
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
-<div class="flex items-center gap-3">
+  <div id="wikiHeaderCard" class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+<div id="wikiHeaderTop">
+<div id="wikiHeaderIntro" class="flex items-center gap-3">
   <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg>
   </div>
   <div>
-<h2 class="text-base font-bold text-amber-300 font-fantasy tracking-wide">Wiki & Dossier Vivo de Campaña</h2>
-<p class="text-xs text-slate-400">Dossier interactivo de misiones, personajes no jugadores, protagonistas, lugares y crónicas históricas.</p>
+<h2 class="text-base font-bold text-amber-300 font-fantasy tracking-wide">Wiki y campañas</h2>
+<p class="text-xs text-slate-400">Sesiones, personajes, misiones, lugares y objetos.</p>
   </div>
 </div>
 
-<div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-  <div class="flex items-center gap-2 flex-1 sm:flex-initial">
+  <div id="wikiCampaignPicker" class="flex items-center gap-2 flex-1 sm:flex-initial">
 <label for="wikiCampaignSelect" class="text-xs font-semibold text-slate-400 whitespace-nowrap">Campaña:</label>
 <select id="wikiCampaignSelect" onchange="onWikiCampaignSelected(this.value)"
   class="min-h-[44px] w-full sm:w-56 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none font-medium cursor-pointer">
   <option value="">-- Seleccionar Campaña --</option>
 </select>
-  </div>
-  <button type="button" onclick="refreshWikiCampaigns()" title="Recargar lista de campañas"
+  <button id="wikiRefreshCampaigns" type="button" onclick="refreshWikiCampaigns()" title="Recargar lista de campañas"
 class="min-h-[44px] min-w-[44px] p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700 transition flex items-center justify-center cursor-pointer active:scale-[0.98]">
 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
   </button>
+  </div>
+  <div id="wikiCampaignTools" class="desktop-library-actions">
+    <a href="/static/canon-review.html" class="inline-flex items-center min-h-[44px] px-3 py-2 rounded-xl border border-slate-700 text-sm">Revisiones pendientes</a>
+    <button type="button" id="btnMyCampaigns" onclick="toggleCampaignManagerModal(true)"
+      title="Ver y administrar mis campañas guardadas"
+      class="btn-subtle min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold cursor-pointer shrink-0">
+      <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      <span class="text-slate-200">Mis Campañas</span>
+    </button>
+    <button type="button" id="btnImportCampaign" onclick="triggerImportCampaign()"
+      title="Importar campaña desde archivo ZIP o JSON"
+      class="btn-subtle min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold cursor-pointer shrink-0">
+      <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span class="text-slate-200">Importar</span>
+    </button>
+    <input type="file" id="campaignImportFileInput" accept=".zip,.json" class="hidden" onchange="handleCampaignImportFile(event)">
+  </div>
+</div>
+<div id="wikiHeaderControls" class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
   <div id="wikiHeaderExportActions" class="flex flex-wrap items-center gap-2 pl-1 border-l border-slate-800">
-<!-- Selector y Descarga de Sesión Individual (Permanente y Visible) -->
+<!-- La sesión permanece visible; los documentos se eligen en Descargar. -->
 <div id="wikiSessionExportContainer" class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl p-1 shadow-inner">
   <label for="wikiSessionExportSelect" class="text-xs font-semibold text-slate-400 pl-2 whitespace-nowrap">Sesión:</label>
   <select id="wikiSessionExportSelect" onchange="onWikiSessionExportSelectChanged(this.value)"
 class="bg-transparent text-xs text-amber-300 font-bold focus:outline-none cursor-pointer pr-1">
 <option value="">Sin sesiones</option>
   </select>
+</div>
+<div id="wikiDownloadControl">
+  <button type="button" id="wikiDownloadButton" popovertarget="wikiDownloadMenu" aria-controls="wikiDownloadMenu" aria-expanded="false" data-button-role="transfer">
+    <span data-ui-icon="download" aria-hidden="true"></span><span>Descargar</span>
+  </button>
+  <div id="wikiDownloadMenu" popover="auto" role="group" aria-labelledby="wikiDownloadTitle">
+    <h3 id="wikiDownloadTitle">Documentos Word (.docx)</h3>
+    <p id="wikiDownloadContext"></p>
+    <div class="wiki-download-options">
   <button type="button" id="btnWikiDownloadSelectedSessionDocx" onclick="downloadSelectedWikiSessionDocx(false)" title="Descargar documento Word (.docx) únicamente de la sesión seleccionada"
-class="min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-[0.98] shadow-sm">
+autofocus class="cursor-pointer">
 <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
-<span>Descargar Sesión (.docx)</span>
+<span><strong>Sesión completa</strong><span class="wiki-download-description">La sesión seleccionada, con su crónica y consejos personales.</span></span>
   </button>
   <button type="button" id="btnWikiDownloadSelectedSessionCleanDocx" onclick="downloadSelectedWikiSessionDocx(true)" title="Descargar versión limpia para jugadores sin consejos personales"
-class="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1 cursor-pointer active:scale-[0.98] shadow-sm">
-<span>👥</span>
-<span>Para Jugadores</span>
+class="cursor-pointer">
+<span><span data-ui-icon=users aria-hidden=true></span></span>
+<span><strong>Sesión para jugadores</strong><span class="wiki-download-description">La misma sesión, sin consejos personales, para compartir con la mesa.</span></span>
   </button>
-</div>
-
 <!-- Botón para descargar toda la campaña consolidada -->
 <button type="button" id="btnWikiDownloadCampaignDocx" onclick="downloadCampaignDocx()" title="Descargar Grimorio completo con todas las sesiones en Word (.docx)"
-  class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer active:scale-[0.98]">
+  class="cursor-pointer">
   <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg>
-  <span>Toda la Campaña (.docx)</span>
+  <span><strong>Campaña completa</strong><span class="wiki-download-description">Reúne todas las sesiones guardadas de la campaña en un solo documento.</span></span>
 </button>
+    </div>
+  </div>
+</div>
 <button type="button" onclick="exportLivingCampaignToDrive()" title="Sincronizar Grimorio a Google Drive"
   class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer active:scale-[0.98]">
   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
@@ -1636,10 +1648,10 @@ class="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 tex
   <div id="wikiExplorerLayout" class="hidden flex flex-col lg:flex-row items-stretch bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
 
 <!-- Columna Izquierda: Filtros y Lista de Entidades (ancho fijo compacto w-full lg:w-72 xl:w-80 shrink-0 border-b lg:border-b-0 lg:border-r border-white/10 p-4 space-y-3.5 flex flex-col max-h-[750px] bg-slate-900/40) -->
-<div class="w-full lg:w-72 xl:w-80 shrink-0 border-b lg:border-b-0 lg:border-r border-white/10 p-4 space-y-3.5 flex flex-col max-h-[750px] bg-slate-900/40">
+<div id="wikiExplorerSidebar" class="w-full lg:w-72 xl:w-80 shrink-0 border-b lg:border-b-0 lg:border-r border-white/10 p-4 space-y-3.5 flex flex-col max-h-[750px] bg-slate-900/40">
   
   <!-- Category Pills (6 Pills Completas con Iconos SVG) -->
-  <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+  <div id="wikiCategoryFilters" class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
 <button type="button" id="wikiPillQuests" onclick="setWikiCategory('quests')"
   class="min-h-[44px] py-1.5 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 cursor-pointer">
   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
@@ -1718,8 +1730,8 @@ class="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 tex
 <!-- ================================================================= -->
 <section id="viewHistory" class="hidden w-full max-w-7xl mx-auto space-y-5">
   <!-- Barra Superior -->
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
-<div class="flex items-center gap-3">
+  <div id="notesHeaderCard" class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+<div id="notesHeaderIntro" class="flex items-center gap-3">
   <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
   </div>
@@ -1729,8 +1741,8 @@ class="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 tex
   </div>
 </div>
 
-<div class="flex items-center gap-2.5 w-full sm:w-auto">
-  <div class="relative flex-1 sm:w-72">
+<div id="notesHeaderControls" class="flex items-center gap-2.5 w-full sm:w-auto">
+  <div id="notesSearchGroup" class="relative flex-1 sm:w-72">
 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
 </span>
@@ -1751,7 +1763,7 @@ class="min-h-[44px] px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate
   </div>
 
   <!-- KPI Metrics Ribbon: 4 Tarjetas de Métricas -->
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+  <div id="notesMetrics" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
 <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center gap-3.5">
   <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
@@ -1797,23 +1809,23 @@ class="min-h-[44px] px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate
   <div id="notesFilterChipsContainer" class="flex flex-wrap items-center gap-2">
 <button type="button" onclick="setNotesCategoryFilter('all')" data-filter="all"
   class="note-filter-chip active-filter px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95">
-  <span>📚 Todos</span>
+  <span><span data-ui-icon=book aria-hidden=true></span> Todos</span>
 </button>
 <button type="button" onclick="setNotesCategoryFilter('academic')" data-filter="academic"
   class="note-filter-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition flex items-center gap-1.5 cursor-pointer active:scale-95">
-  <span>🎓 Guías Académicas</span>
+  <span><span data-ui-icon=graduation aria-hidden=true></span> Guías Académicas</span>
 </button>
 <button type="button" onclick="setNotesCategoryFilter('executive')" data-filter="executive"
   class="note-filter-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition flex items-center gap-1.5 cursor-pointer active:scale-95">
-  <span>💼 Minutas Ejecutivas</span>
+  <span><span data-ui-icon=briefcase aria-hidden=true></span> Resúmenes de reunión</span>
 </button>
 <button type="button" onclick="setNotesCategoryFilter('has_tasks')" data-filter="has_tasks"
   class="note-filter-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition flex items-center gap-1.5 cursor-pointer active:scale-95">
-  <span>✅ Con Tareas</span>
+  <span><span data-ui-icon=check aria-hidden=true></span> Con Tareas</span>
 </button>
 <button type="button" onclick="setNotesCategoryFilter('has_glossary')" data-filter="has_glossary"
   class="note-filter-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition flex items-center gap-1.5 cursor-pointer active:scale-95">
-  <span>📖 Con Glosario</span>
+  <span><span data-ui-icon=book aria-hidden=true></span> Con Glosario</span>
 </button>
   </div>
 
@@ -1852,7 +1864,7 @@ class="min-h-[44px] px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate
 <h4 id="noteViewTitle" class="text-base font-bold text-white font-sans"></h4>
 <div class="flex items-center gap-2 mt-1">
   <p id="noteViewMeta" class="text-xs text-slate-400 font-mono"></p>
-  <span id="noteViewReadingTime" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-800/80 text-sky-300 border border-slate-700">⏱️ ~1 min</span>
+  <span id="noteViewReadingTime" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-800/80 text-sky-300 border border-slate-700"><span data-ui-icon=clock aria-hidden=true></span> ~1 min</span>
 </div>
   </div>
   <div class="flex flex-wrap items-center gap-2">
@@ -1861,19 +1873,19 @@ class="min-h-[44px] px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate
   <button type="button" id="tabNoteViewFull" onclick="switchNoteDetailTab('full')"
 class="min-h-[36px] px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 bg-sky-600/30 text-sky-200 border border-sky-500/40 shadow-sm cursor-pointer"
 title="Ver apunte académico completo">
-<span>📄</span>
+<span><span data-ui-icon=file aria-hidden=true></span></span>
 <span>Apunte</span>
   </button>
   <button type="button" id="tabNoteViewKeyPoints" onclick="switchNoteDetailTab('keypoints')"
 class="min-h-[36px] px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent cursor-pointer"
 title="Ver glosario conceptual y conclusiones clave">
-<span>⭐</span>
+<span><span data-ui-icon=star aria-hidden=true></span></span>
 <span>Puntos Clave & Glosario</span>
   </button>
   <button type="button" id="tabNoteViewTasks" onclick="switchNoteDetailTab('tasks')"
 class="min-h-[36px] px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent cursor-pointer"
 title="Ver lista de tareas y compromisos detectados">
-<span>✅</span>
+<span><span data-ui-icon=check aria-hidden=true></span></span>
 <span>Tareas</span>
 <span id="badgeNoteTasksCount" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">0</span>
   </button>
@@ -1907,6 +1919,7 @@ title="Ver lista de tareas y compromisos detectados">
 <!-- VISTA E: AJUSTES & AUDIO (#viewSettings) -->
 <!-- ================================================================= -->
 <section id="viewSettings" class="hidden w-full max-w-5xl mx-auto space-y-5">
+  <p id="settingsApiIssueSummary" class="settings-api-issue-summary" role="status" hidden></p>
   <div class="themed-surface border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
 <!-- Header -->
 <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
@@ -1945,18 +1958,19 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
   </select>
 </div>
   </div>
+  <p id="audioDevicesSettingsStatus" role="status" class="text-xs text-slate-400" hidden></p>
 </div>
 
 <!-- VU Meter Card -->
 <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-3">
   <div class="flex items-center justify-between text-xs text-slate-400 font-mono">
 <span>Calibración de Entrada en Tiempo Real</span>
-<span class="text-emerald-400">● Monitoreo Activo</span>
+<span id="meterStatusHintSettings" class="text-slate-400" role="status">Esperando lectura</span>
   </div>
   <div class="space-y-2">
 <div>
   <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-<span>🎤 Tu Voz (Micrófono)</span>
+<span><span data-ui-icon=mic aria-hidden=true></span> Tu Voz (Micrófono)</span>
 <span id="meterMicValSettings" class="font-mono text-emerald-400">0%</span>
   </div>
   <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800">
@@ -1965,7 +1979,7 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 </div>
 <div>
   <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-<span>🎧 Mesa / Discord (Altavoces)</span>
+<span><span data-ui-icon=headphones aria-hidden=true></span> Mesa / Discord (Altavoces)</span>
 <span id="meterSpkValSettings" class="font-mono text-sky-400">0%</span>
   </div>
   <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800">
@@ -1979,7 +1993,7 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 <div class="space-y-4 pt-3 border-t border-slate-800">
   <div class="flex items-center justify-between">
 <div class="flex items-center gap-2">
-  <span class="text-base">🔑</span>
+  <span class="text-base"><span data-ui-icon=key aria-hidden=true></span></span>
   <div>
 <h3 class="text-xs font-semibold text-slate-200 uppercase tracking-wider font-mono">Credenciales de API (Bring Your Own Key)</h3>
 <p class="text-xs text-slate-400">Ingresa tus propias API keys para procesar audios y generar resúmenes. Se guardan en tu navegador (<span class="font-mono text-amber-400/90">localStorage</span>).</p>
@@ -1995,7 +2009,7 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
   <div class="flex items-center justify-between">
 <label for="userGroqKeyInput" class="text-xs text-slate-300 font-semibold flex items-center gap-1.5">
-  <span>⚡ Tu GROQ_API_KEY</span>
+  <span><span data-ui-icon=process aria-hidden=true></span> Tu GROQ_API_KEY</span>
   <span class="text-[10px] text-slate-500 font-normal">(Whisper)</span>
 </label>
 <span id="groqKeySavedIndicator" class="text-[11px] text-slate-500 font-mono">No configurada</span>
@@ -2003,18 +2017,21 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
   <div class="relative flex items-center">
 <input id="userGroqKeyInput" type="password" placeholder="gsk_..." autocomplete="off"
   class="w-full min-h-[42px] bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl pl-3 pr-10 py-2 text-xs text-slate-200 font-mono outline-none" />
-<button type="button" onclick="togglePasswordVisibility('userGroqKeyInput', this)" class="absolute right-2 px-1.5 py-1 text-xs text-slate-400 hover:text-white cursor-pointer" title="Mostrar/Ocultar">
-  👁️
+<button type="button" onclick="togglePasswordVisibility('userGroqKeyInput', this)" class="absolute right-2 px-1.5 py-1 text-xs text-slate-400 hover:text-white cursor-pointer" title="Mostrar clave" aria-label="Mostrar clave" aria-pressed="false">
+  <span data-ui-icon=eye aria-hidden=true></span>
 </button>
   </div>
-  <p class="text-[11px] text-slate-500">Requerida para la transcripción con Whisper Large-v3.</p>
+  <p class="text-[11px] text-slate-500">Requerida para transcripción en la nube con Groq. No se necesita si seleccionas Transcripción local (CPU).</p>
+  <a id="getGroqApiKey" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer"
+    aria-label="Obtener clave de Groq: abrir sitio oficial en otra pestaña"
+    class="inline-flex items-center min-h-[44px] text-sm text-sky-300 underline underline-offset-4 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Obtener clave de Groq ↗</a>
 </div>
 
 <!-- Gemini Key -->
 <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
   <div class="flex items-center justify-between">
 <label for="userGeminiKeyInput" class="text-xs text-slate-300 font-semibold flex items-center gap-1.5">
-  <span>✨ Tu GEMINI_API_KEY</span>
+  <span><span data-ui-icon=process aria-hidden=true></span> Tu GEMINI_API_KEY</span>
   <span class="text-[10px] text-slate-500 font-normal">(Modelos de lenguaje)</span>
 </label>
 <span id="geminiKeySavedIndicator" class="text-[11px] text-slate-500 font-mono">No configurada</span>
@@ -2022,18 +2039,25 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
   <div class="relative flex items-center">
 <input id="userGeminiKeyInput" type="password" placeholder="AIzaSy..." autocomplete="off"
   class="w-full min-h-[42px] bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl pl-3 pr-10 py-2 text-xs text-slate-200 font-mono outline-none" />
-<button type="button" onclick="togglePasswordVisibility('userGeminiKeyInput', this)" class="absolute right-2 px-1.5 py-1 text-xs text-slate-400 hover:text-white cursor-pointer" title="Mostrar/Ocultar">
-  👁️
+<button type="button" onclick="togglePasswordVisibility('userGeminiKeyInput', this)" class="absolute right-2 px-1.5 py-1 text-xs text-slate-400 hover:text-white cursor-pointer" title="Mostrar clave" aria-label="Mostrar clave" aria-pressed="false">
+  <span data-ui-icon=eye aria-hidden=true></span>
 </button>
   </div>
-  <p class="text-[11px] text-slate-500">Requerida para crónicas de rol, apuntes universitarios y glosarios.</p>
+  <p class="text-[11px] text-slate-500">Requerida para crónicas de rol, apuntes universitarios y glosarios con Gemini (incluso con motor local).</p>
+  <a id="getGeminiApiKey" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
+    aria-label="Obtener clave de Gemini: abrir sitio oficial en otra pestaña"
+    class="inline-flex items-center min-h-[44px] text-sm text-sky-300 underline underline-offset-4 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Obtener clave de Gemini ↗</a>
 </div>
   </div>
 
   <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
 <span id="apiKeySaveFeedback" class="hidden text-xs text-emerald-400 font-medium"></span>
+<button id="btnCheckApiConnection" onclick="checkApiKeysStatus()" type="button" data-button-role="transfer" title="Comprueba las claves guardadas o las del servidor. Guarda primero si acabas de editarlas.">
+  <span data-ui-icon="refresh" aria-hidden="true"></span>
+  <span>Probar Conexión</span>
+</button>
 <button onclick="saveUserApiKeys()" type="button" class="min-h-[44px] px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 transition flex items-center gap-2 cursor-pointer ml-auto">
-  <span>💾</span>
+  <span><span data-ui-icon=save aria-hidden=true></span></span>
   <span>Guardar Llaves</span>
 </button>
   </div>
@@ -2041,26 +2065,29 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 
 <!-- Servicios & APIs -->
 <div class="space-y-3 pt-3 border-t border-slate-800">
-  <h3 class="text-xs font-semibold text-slate-200 uppercase tracking-wider font-mono">Estado de Motores & Nube</h3>
+  <h3 class="text-xs font-semibold text-slate-200 uppercase tracking-wider font-mono">Estado de servicios</h3>
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
 <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
   <span class="text-[11px] text-slate-400 block">Transcripción</span>
-  <span class="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
-<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-<span>Groq Whisper Large-v3</span>
+  <span id="settingsGroqStatus" data-state="unverified" class="service-connection text-xs font-semibold flex items-center gap-1.5">
+<span class="service-status-dot" aria-hidden="true"></span>
+<span id="settingsActiveEngineText">Groq Whisper Large-v3</span>
   </span>
+  <p id="settingsGroqStatusText" class="text-xs text-slate-400">Conexión sin comprobar</p>
 </div>
 <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
   <span class="text-[11px] text-slate-400 block">Síntesis / Crónicas</span>
-  <span class="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
-<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-<span>Gemini 2.5 Flash</span>
+  <span id="settingsGeminiStatus" data-state="unverified" class="service-connection text-xs font-semibold flex items-center gap-1.5">
+<span class="service-status-dot" aria-hidden="true"></span>
+<span id="settingsGeminiModelText">Gemini (modelo sin consultar)</span>
   </span>
+  <p id="settingsGeminiStatusText" class="text-xs text-slate-400">Conexión sin comprobar</p>
+  <p class="text-xs text-slate-400" title="La comprobación verifica acceso a la API. El modelo efectivo puede variar durante la generación.">Modelo configurado</p>
 </div>
 <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
   <div class="flex items-center justify-between">
 <span class="text-[11px] text-slate-400 block">Google Drive</span>
-<span id="settingsDriveBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+<span id="settingsDriveBadge" data-state="unverified" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
   <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
   <span id="settingsDriveBadgeText">No conectado</span>
 </span>
@@ -2072,17 +2099,17 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 </div>
   </div>
   <div class="flex items-center gap-2 flex-wrap pt-0.5">
-<button id="btnConnectDriveSettings" type="button" onclick="connectGoogleDriveUpfront()"
+<button id="btnConnectDriveSettings" type="button" data-button-role="transfer" onclick="connectGoogleDriveUpfront()"
   class="min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition flex items-center gap-1.5 cursor-pointer active:scale-95">
   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
   <span id="btnConnectDriveSettingsText">Conectar Google Drive</span>
 </button>
-<button id="btnSyncDriveSettings" type="button" onclick="syncWithGoogleDrive()"
+<button id="btnSyncDriveSettings" type="button" data-button-role="transfer" onclick="syncWithGoogleDrive()"
   class="hidden min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition flex items-center gap-1.5 cursor-pointer active:scale-95">
   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-  <span>🔄 Sincronizar Campañas</span>
+  <span>Sincronizar Campañas</span>
 </button>
-<button id="btnDisconnectDriveSettings" type="button" onclick="disconnectGoogleDrive()"
+<button id="btnDisconnectDriveSettings" type="button" data-button-role="danger" onclick="disconnectGoogleDrive()"
   class="hidden min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition flex items-center gap-1.5 cursor-pointer active:scale-95"
   title="Cerrar sesión de Google Drive en este dispositivo">
   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -2093,6 +2120,14 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
   </div>
 </div>
   </div>
+  <div class="themed-surface border border-slate-800 rounded-2xl p-6 space-y-3" aria-labelledby="supportReportTitle">
+    <h2 id="supportReportTitle" class="text-base font-bold text-white">Ayuda y reporte de errores</h2>
+    <p class="text-sm text-slate-300 max-w-prose">Si algo falla, descarga el reporte y envíalo junto con una descripción de lo que estabas haciendo.</p>
+    <p class="text-xs text-slate-300 max-w-prose">Incluye versión, entorno y últimos fallos registrados. No incluye claves, autorizaciones, audios ni contenido de sesiones. No se envía automáticamente.</p>
+    <button id="btnDownloadSupportReport" type="button" onclick="downloadSupportReport()"
+      class="min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 disabled:opacity-50 disabled:cursor-wait">Descargar reporte de errores</button>
+    <p id="supportReportStatus" class="text-xs text-slate-300 max-w-prose" role="status" aria-live="polite">Se registran hasta 200 fallos desde esta versión. Los errores anteriores no se recuperan.</p>
+  </div>
 </section>
 
 <div id="campaignManagerModal" class="hidden fixed inset-0 z-50 items-center justify-center bg-black/80 backdrop-blur-sm p-4 opacity-0 pointer-events-none transition-opacity duration-150 ease-out" onclick="if(event.target === this) toggleCampaignManagerModal(false)">
@@ -2100,13 +2135,13 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 <!-- Header -->
 <div class="flex items-center justify-between border-b border-slate-800 pb-3">
   <div class="flex items-center gap-2">
-<span class="text-xl">📂</span>
+<span class="text-xl"><span data-ui-icon=folder aria-hidden=true></span></span>
 <div>
   <h3 class="text-base font-bold text-amber-300 font-fantasy">Mis Campañas Guardadas</h3>
   <p class="text-xs text-slate-400">Selecciona una campaña para cargarla o elimínala del sistema</p>
 </div>
   </div>
-  <button type="button" onclick="toggleCampaignManagerModal(false)" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded-lg hover:bg-slate-800 active:scale-90 transition duration-150 cursor-pointer">✕</button>
+  <button type="button" onclick="toggleCampaignManagerModal(false)" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded-lg hover:bg-slate-800 active:scale-90 transition duration-150 cursor-pointer"><span data-ui-icon=close aria-hidden=true></span></button>
 </div>
 <!-- List Container -->
 <div id="campaignManagerList" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[160px] text-xs">
@@ -2138,13 +2173,13 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 <!-- Header -->
 <div class="flex items-center justify-between border-b border-slate-800 pb-3">
   <div class="flex items-center gap-2">
-<span class="text-xl">🔗</span>
+<span class="text-xl"><span data-ui-icon=link aria-hidden=true></span></span>
 <div>
   <h3 class="text-base font-bold text-amber-300 font-fantasy">Fusionar Personaje</h3>
   <p class="text-xs text-slate-400">Combina dos registros en uno solo sin perder hitos ni notas</p>
 </div>
   </div>
-  <button type="button" onclick="toggleMergeEntityModal(false)" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded-lg hover:bg-slate-800 active:scale-90 transition duration-150 cursor-pointer">✕</button>
+  <button type="button" onclick="toggleMergeEntityModal(false)" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded-lg hover:bg-slate-800 active:scale-90 transition duration-150 cursor-pointer"><span data-ui-icon=close aria-hidden=true></span></button>
 </div>
 <!-- Content -->
 <div class="space-y-3.5 text-xs">
@@ -2165,7 +2200,7 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 <div class="border-t border-slate-800 pt-3 flex items-center justify-end gap-2">
   <button type="button" onclick="toggleMergeEntityModal(false)" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer">Cancelar</button>
   <button type="button" id="confirmMergeBtn" onclick="submitMergeEntity()" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-<span>🔗</span>
+<span><span data-ui-icon=link aria-hidden=true></span></span>
 <span>Confirmar Fusión</span>
   </button>
 </div>
@@ -2178,13 +2213,13 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 <!-- Header -->
 <div class="flex items-center justify-between border-b border-slate-800 pb-3">
   <div class="flex items-center gap-2">
-<span class="text-xl">✏️</span>
+<span class="text-xl"><span data-ui-icon=edit aria-hidden=true></span></span>
 <div>
   <h3 class="text-base font-bold text-amber-300 font-fantasy">Editar Personaje (PNJ)</h3>
   <p class="text-xs text-slate-400">Modifica nombre, rol, categoría o estado vital del personaje</p>
 </div>
   </div>
-  <button type="button" onclick="toggleEditNpcModal(false)" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded-lg hover:bg-slate-800 active:scale-90 transition duration-150 cursor-pointer">✕</button>
+  <button type="button" onclick="toggleEditNpcModal(false)" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded-lg hover:bg-slate-800 active:scale-90 transition duration-150 cursor-pointer"><span data-ui-icon=close aria-hidden=true></span></button>
 </div>
 <!-- Content -->
 <form id="editNpcForm" onsubmit="event.preventDefault(); submitEditNpc();" class="space-y-3.5 text-xs">
@@ -2201,20 +2236,20 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 <div>
   <label for="editNpcCategorySelect" class="block text-slate-400 font-semibold mb-1">Categoría Semántica:</label>
   <select id="editNpcCategorySelect" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:ring-1 focus:ring-amber-400 focus:outline-none">
-<option value="clave">👑 Clave / Importante</option>
-<option value="aliado">🛡️ Aliado / Compañero</option>
-<option value="invocacion">🐾 Invocación / Familiar</option>
-<option value="amenaza">💀 Amenaza / Enemigo</option>
-<option value="interaccion_contexto">⚔️ Interacción / Contexto</option>
+<option value="clave">Clave / Importante</option>
+<option value="aliado">Aliado / Compañero</option>
+<option value="invocacion">Invocación / Familiar</option>
+<option value="amenaza">Amenaza / Enemigo</option>
+<option value="interaccion_contexto">Interacción / Contexto</option>
   </select>
 </div>
 <div>
   <label for="editNpcStatusSelect" class="block text-slate-400 font-semibold mb-1">Estado al Final de Sesión:</label>
   <select id="editNpcStatusSelect" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:ring-1 focus:ring-amber-400 focus:outline-none">
-<option value="activo">🟢 Activo</option>
-<option value="herido">🟡 Herido / Revivido</option>
-<option value="abatido">🔴 Abatido / Muerto</option>
-<option value="desvanecido">🟣 Desvanecido</option>
+<option value="activo">Activo</option>
+<option value="herido">Herido / Revivido</option>
+<option value="abatido">Abatido / Muerto</option>
+<option value="desvanecido">Desvanecido</option>
   </select>
 </div>
   </div>
@@ -2224,7 +2259,7 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 <div class="border-t border-slate-800 pt-3 flex items-center justify-end gap-2">
   <button type="button" onclick="toggleEditNpcModal(false)" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer">Cancelar</button>
   <button type="button" id="saveNpcBtn" onclick="submitEditNpc()" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-<span>💾</span>
+<span><span data-ui-icon=save aria-hidden=true></span></span>
 <span>Guardar Cambios</span>
   </button>
 </div>
@@ -2356,7 +2391,7 @@ Los navegadores de teléfonos (Chrome Android y Safari iOS) requieren estrictame
   <span>Captura de Audio con el Micrófono del Teléfono</span>
 </h4>
 <p class="text-slate-400 text-[11px] leading-relaxed">
-  En la pestaña <strong>En Vivo (Mic)</strong>, el selector se configurará en <strong class="text-sky-300">📱 Móvil / Mic Navegador</strong>. Al pulsar "Iniciar Grabación", tu teléfono solicitará permiso de micrófono y grabará de forma fluida y continua sin requerir la tarjeta de sonido de la PC.
+  En la pestaña <strong>En Vivo (Mic)</strong>, el selector se configurará en <strong class="text-sky-300"><span data-ui-icon=mic aria-hidden=true></span> Móvil / Mic Navegador</strong>. Al pulsar "Iniciar Grabación", tu teléfono solicitará permiso de micrófono y grabará de forma fluida y continua sin requerir la tarjeta de sonido de la PC.
 </p>
   </div>
 
@@ -2384,7 +2419,7 @@ Entendido, Cerrar
 <!-- Header -->
 <div class="p-4 border-b border-neutral-800 flex items-center justify-between">
   <div class="flex items-center gap-2.5">
-<span class="text-xl">🧬</span>
+<span class="text-xl"><span data-ui-icon=users aria-hidden=true></span></span>
 <div>
   <h3 class="text-sm font-bold text-white tracking-wide">Seleccionar Especie / Linaje</h3>
   <p class="text-[11px] text-neutral-400">85 especies oficiales D&D 2024 / 5e, multiverso y linajes especiales</p>
@@ -2417,7 +2452,7 @@ Entendido, Cerrar
 <!-- Footer -->
 <div class="p-3 border-t border-neutral-800 bg-neutral-950 flex items-center justify-between">
   <button type="button" onclick="selectCustomSpeciesFromModal()" class="px-3 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-amber-300 hover:text-amber-200 border border-neutral-800 text-xs font-semibold transition cursor-pointer">
-✨ Especie Homebrew / Personalizada
+<span data-ui-icon=process aria-hidden=true></span> Especie Homebrew / Personalizada
   </button>
   <button type="button" onclick="closeSpeciesModal()" class="px-4 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-medium transition cursor-pointer">
 Cerrar
@@ -2434,7 +2469,7 @@ Cerrar
 <!-- Header con selector de Clase Principal / Multiclase -->
 <div class="p-4 border-b border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
   <div class="flex items-center gap-3">
-<span class="text-xl">⚔️</span>
+<span class="text-xl"><span data-ui-icon=swords aria-hidden=true></span></span>
 <div>
   <h3 class="text-sm font-bold text-white tracking-wide">Clase & Subclase Oficial D&D</h3>
   <p class="text-[11px] text-neutral-400">18 clases oficiales & homebrew con paleta oficial D&D Beyond</p>
@@ -2484,7 +2519,7 @@ class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items
 <!-- Footer -->
 <div class="p-3 border-t border-neutral-800 bg-neutral-950 flex items-center justify-between">
   <button type="button" onclick="selectCustomClassFromModal()" class="px-3 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-amber-300 hover:text-amber-200 border border-neutral-800 text-xs font-semibold transition cursor-pointer">
-✨ Subclase Homebrew / Personalizada
+<span data-ui-icon=process aria-hidden=true></span> Subclase Homebrew / Personalizada
   </button>
   <button type="button" onclick="closeClassModal()" class="px-4 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-medium transition cursor-pointer">
 Cerrar
@@ -2515,7 +2550,7 @@ Cerrar
 <!-- Notification Message Banner -->
 <div class="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/40 text-xs sm:text-sm text-amber-200 leading-relaxed space-y-2">
   <p class="font-medium flex items-start gap-2">
-<span class="text-amber-400 shrink-0">⚠️</span>
+<span class="text-amber-400 shrink-0"><span data-ui-icon=warning aria-hidden=true></span></span>
 <span>No se pudo contactar al servidor, pero tu grabación se descargó con éxito en tu teléfono. Podrás subir este archivo manualmente cuando haya conexión.</span>
   </p>
 </div>
@@ -2569,7 +2604,7 @@ Cerrar
 <!-- Header -->
 <div class="flex items-center justify-between border-b border-slate-800 pb-3">
   <div class="flex items-center gap-2.5">
-<span class="text-xl">📖</span>
+<span class="text-xl"><span data-ui-icon=book aria-hidden=true></span></span>
 <h3 id="modalGlossaryTitle" class="text-sm sm:text-base font-bold text-white tracking-tight">Agregar al Glosario / Técnicas</h3>
   </div>
   <button type="button" onclick="closeAddGlossaryModal()" class="text-slate-400 hover:text-white transition p-1 cursor-pointer">
@@ -2587,8 +2622,8 @@ Cerrar
   <div>
 <label class="block text-slate-300 font-medium mb-1">Tipo de Entrada:</label>
 <select id="selectGlossaryType" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:border-sky-500 focus:outline-none">
-  <option value="concept">📖 Glosario Conceptual (Definición)</option>
-  <option value="technique">🛠️ Técnica, Método o Procedimiento</option>
+  <option value="concept">Glosario Conceptual (Definición)</option>
+  <option value="technique">Técnica, Método o Procedimiento</option>
 </select>
   </div>
   <div>
@@ -2604,7 +2639,7 @@ Cerrar
 Cancelar
   </button>
   <button type="button" onclick="saveNewGlossaryTerm()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-md shadow-sky-900/30 transition flex items-center gap-1.5 cursor-pointer">
-<span>💾</span> <span>Guardar en Glosario</span>
+<span><span data-ui-icon=save aria-hidden=true></span></span> <span>Guardar en Glosario</span>
   </button>
 </div>
   </div>
@@ -2616,14 +2651,18 @@ Cancelar
   <div id="floatingToastContainer" class="fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm sm:max-w-md w-full pointer-events-none px-3 sm:px-0" aria-live="assertive"></div>
 
   <!-- Modularized Application Scripts -->
-  <script src="/static/js/utils.js?v=20261015_1"></script>
-  <script src="/static/js/api.js?v=20261015_1"></script>
-  <script src="/static/js/progress.js?v=20261015_1"></script>
-  <script src="/static/js/audio.js?v=20261015_1"></script>
-  <script src="/static/js/drive.js?v=20261015_1"></script>
-  <script src="/static/js/roster.js?v=20261015_1"></script>
-  <script src="/static/js/wiki.js?v=20261015_1"></script>
-  <script src="/static/js/notes.js?v=20261015_1"></script>
-  <script src="/static/js/app.js?v=20261015_1"></script>
+  <script src="/static/js/ui-icons.js?v=usage-profiles-20261031"></script>
+  <script src="/static/js/utils.js?v=usage-profiles-20261031"></script>
+  <script src="/static/js/api.js?v=startup-verification-20261109-1"></script>
+  <script src="/static/js/support-report.js?v=support-report-20261112-1"></script>
+  <script src="/static/js/progress.js?v=provider-wait-20261109-1"></script>
+  <script src="/static/js/audio.js?v=roster-loading-20261110-1"></script>
+  <script src="/static/js/drive.js?v=drive-security-20261112-1"></script>
+  <script src="/static/js/roster.js?v=roster-loading-20261110-1"></script>
+  <script src="/static/js/wiki.js?v=npc-alias-editor-20261108-1"></script>
+  <script src="/static/js/notes.js?v=usage-profiles-20261031"></script>
+  <script src="/static/js/desktop-core.js?v=usage-profiles-20261031"></script>
+  <script src="/static/js/app.js?v=roster-loading-20261110-1"></script>
+  <script src="/static/js/desktop.js?v=wiki-shell-20261103-2"></script>
 </body>
 </html>
