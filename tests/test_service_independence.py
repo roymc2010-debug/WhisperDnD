@@ -92,7 +92,7 @@ def test_slow_drive_token_refresh_does_not_block_key_verification(monkeypatch):
     monkeypatch.setattr("groq.Client", MagicMock())
     monkeypatch.setattr("google.genai.Client", MagicMock())
     async def exercise():
-        task = asyncio.create_task(drive.get_drive_token_endpoint())
+        task = asyncio.create_task(drive.get_drive_status())
         try:
             await asyncio.to_thread(entered.wait, 1)
             # Even the old default check must finish before the Drive refresh.

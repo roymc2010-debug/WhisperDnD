@@ -12,6 +12,8 @@ La app habitual puede seguir en su dirección anterior. Si el puerto de la prueb
 
 Los archivos de esta prueba quedan en **`%LOCALAPPDATA%\WhisperDnD-Pruebas`**, separados de las campañas actuales. No se cargan automáticamente campañas antiguas, `.env`, claves de API ni autorizaciones personales de Google/Discord. El navegador usa otro origen y sus ajustes pueden empezar vacíos. Crea una campaña inventada para empezar. La carpeta de prueba se conserva entre aperturas; cerrar el servidor no borra tu trabajo.
 
+Se aplicaron [protecciones inmediatas de acceso y Drive](security-immediate-hardening-20261112.md). Para cargar los cambios hay que reiniciar cuando la app esté inactiva y recargar la interfaz. La autorización de Drive permanece en el backend; la transferencia de sesiones mediante tokens ya no está disponible. El arranque habitual también utiliza acceso local por defecto; una red o túnel necesita configuración explícita.
+
 El modo de prueba desactiva la restauración automática de Drive al arrancar. Si conectas y sincronizas Drive manualmente, sí puede descargar o actualizar archivos accesibles de esa cuenta: usa contenido desechable y revisa la operación antes de ejecutarla.
 
 ## Orden recomendado

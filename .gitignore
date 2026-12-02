@@ -251,6 +251,7 @@ data/.discord_token.json
 data/campaigns/*
 !data/campaigns/.gitkeep
 data/*.json
+*.bak
 
 scratch/
 clean_html.py
@@ -270,3 +271,4 @@ docs/reviews/*
 !docs/reviews/support-report-20261112.md
 !docs/reviews/quota-model-profile-paths-20261112.md
 !docs/reviews/pre-exe-manual-preparation-20261112.md
+!docs/reviews/security-immediate-hardening-20261112.md

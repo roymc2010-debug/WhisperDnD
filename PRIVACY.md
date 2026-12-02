@@ -5,7 +5,7 @@ Actualizado: 12 de noviembre de 2026. Este aviso describe los flujos actuales pa
 - La aplicación utiliza el audio, las transcripciones, instrucciones y contexto de campaña necesarios para las funciones que elijas.
 - Whisper local procesa la transcripción en el equipo. Groq recibe audio cuando eliges transcripción remota. Gemini recibe texto, instrucciones y el contexto incluido al generar documentos, incluso cuando el audio se transcribió localmente.
 - Si conectas Drive y utilizas sincronización, se transfieren documentos y metadatos dentro del acceso concedido mediante `drive.file`. Una campaña descargada de Drive puede formar parte del contexto enviado a Gemini si vuelves a procesarla.
-- El navegador conserva preferencias, claves de API y una copia de la autorización de Drive. El backend mantiene archivos de autorización y respaldos. No se afirma que WhisperDnD cifre esos archivos.
+- El navegador conserva preferencias y claves de API. La versión actual deja la autorización de Drive en el backend y retira la copia antigua del almacenamiento del navegador al comprobar Drive con la interfaz actualizada. No exporta ni importa autorizaciones entre equipos. El backend mantiene archivos de autorización y respaldos; no se afirma que WhisperDnD cifre esos archivos.
 - Los archivos pueden permanecer en el equipo o en Drive hasta que los elimines. Cerrar, desconectar o desinstalar no garantiza eliminar todas las copias ni el contenido enviado a proveedores.
 - El reporte descargable incluye versión, entorno básico y un historial acotado de fallos. No adjunta audio, sesiones, claves o tokens ni se envía automáticamente. Los registros completos del servidor son distintos y pueden contener detalles de las operaciones.
 

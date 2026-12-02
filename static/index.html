@@ -1920,14 +1920,6 @@ title="Ver lista de tareas y compromisos detectados">
 <!-- ================================================================= -->
 <section id="viewSettings" class="hidden w-full max-w-5xl mx-auto space-y-5">
   <p id="settingsApiIssueSummary" class="settings-api-issue-summary" role="status" hidden></p>
-  <div class="themed-surface border border-slate-800 rounded-2xl p-6 space-y-3" aria-labelledby="supportReportTitle">
-    <h2 id="supportReportTitle" class="text-base font-bold text-white">Ayuda y reporte de errores</h2>
-    <p class="text-sm text-slate-300 max-w-prose">Si algo falla, descarga el reporte y envíalo junto con una descripción de lo que estabas haciendo.</p>
-    <p class="text-xs text-slate-300 max-w-prose">Incluye versión, entorno y últimos fallos registrados. No incluye claves, autorizaciones, audios ni contenido de sesiones. No se envía automáticamente.</p>
-    <button id="btnDownloadSupportReport" type="button" onclick="downloadSupportReport()"
-      class="min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 disabled:opacity-50 disabled:cursor-wait">Descargar reporte de errores</button>
-    <p id="supportReportStatus" class="text-xs text-slate-300 max-w-prose" role="status" aria-live="polite">Se registran hasta 200 fallos desde esta versión. Los errores anteriores no se recuperan.</p>
-  </div>
   <div class="themed-surface border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
 <!-- Header -->
 <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
@@ -2127,6 +2119,14 @@ class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-amb
 </div>
   </div>
 </div>
+  </div>
+  <div class="themed-surface border border-slate-800 rounded-2xl p-6 space-y-3" aria-labelledby="supportReportTitle">
+    <h2 id="supportReportTitle" class="text-base font-bold text-white">Ayuda y reporte de errores</h2>
+    <p class="text-sm text-slate-300 max-w-prose">Si algo falla, descarga el reporte y envíalo junto con una descripción de lo que estabas haciendo.</p>
+    <p class="text-xs text-slate-300 max-w-prose">Incluye versión, entorno y últimos fallos registrados. No incluye claves, autorizaciones, audios ni contenido de sesiones. No se envía automáticamente.</p>
+    <button id="btnDownloadSupportReport" type="button" onclick="downloadSupportReport()"
+      class="min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 disabled:opacity-50 disabled:cursor-wait">Descargar reporte de errores</button>
+    <p id="supportReportStatus" class="text-xs text-slate-300 max-w-prose" role="status" aria-live="polite">Se registran hasta 200 fallos desde esta versión. Los errores anteriores no se recuperan.</p>
   </div>
 </section>
 
@@ -2657,7 +2657,7 @@ Cancelar
   <script src="/static/js/support-report.js?v=support-report-20261112-1"></script>
   <script src="/static/js/progress.js?v=provider-wait-20261109-1"></script>
   <script src="/static/js/audio.js?v=roster-loading-20261110-1"></script>
-  <script src="/static/js/drive.js?v=drive-incremental-20261108-1"></script>
+  <script src="/static/js/drive.js?v=drive-security-20261112-1"></script>
   <script src="/static/js/roster.js?v=roster-loading-20261110-1"></script>
   <script src="/static/js/wiki.js?v=npc-alias-editor-20261108-1"></script>
   <script src="/static/js/notes.js?v=usage-profiles-20261031"></script>

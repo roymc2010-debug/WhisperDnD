@@ -406,10 +406,10 @@ class TestAPIEndpoints(unittest.TestCase):
         mock_storage.token_path = Path("/dummy/nonexistent/token.json")
         mock_storage_cls.return_value = mock_storage
 
-        res = asyncio.run(drive_callback(code="test_auth_code"))
-        self.assertEqual(res.status_code, 200)
-        self.assertIn("gdrive_auth_token", res.body.decode("utf-8"))
-        self.assertIn("/?drive_connected=true", res.body.decode("utf-8"))
+        res = asyncio.run(drive_callback(code="test_auth_code", state="synthetic-state"))
+        self.assertEqual(res.status_code, 303)
+        self.assertEqual(res.headers["location"], "/?drive_connected=true")
+        self.assertNotIn("gdrive_auth_token", res.body.decode("utf-8"))
 
     def test_drive_callback_errors(self):
         with self.assertRaises(HTTPException) as ctx:
@@ -1051,9 +1051,10 @@ Análisis del escudo de Aquiles...
 
     def test_get_oauth_redirect_uri_request_headers(self):
         from src.api.server import get_oauth_redirect_uri
-        req = MagicMock()
-        req.headers = {"x-forwarded-host": "myapp.run.app", "x-forwarded-proto": "https"}
-        req.url.path = "/api/auth/drive/callback"
+        from starlette.requests import Request
+        req = Request({"type":"http", "scheme":"https", "server":("myapp.run.app",443),
+                       "path":"/api/auth/drive/callback", "query_string":b"",
+                       "headers":[(b"host",b"myapp.run.app"),(b"x-forwarded-host",b"unrelated.example")]})
         with patch.dict("os.environ", {"RENDER_EXTERNAL_URL": ""}):
             uri = get_oauth_redirect_uri(req)
             self.assertEqual(uri, "https://myapp.run.app/api/auth/drive/callback")
@@ -1422,19 +1423,16 @@ Análisis del escudo de Aquiles...
             "/api/auth/gdrive/restore",
             json={"token_data": {"token": "test_token_123", "refresh_token": "refresh_123"}},
         )
-        self.assertEqual(res.status_code, 200)
-        data = res.json()
-        self.assertEqual(data.get("status"), "success")
-        self.assertTrue(data.get("connected"))
+        self.assertEqual(res.status_code, 410)
+        mock_restore.assert_not_called()
 
     def test_get_drive_token_endpoint(self):
         from fastapi.testclient import TestClient
         client = TestClient(app)
 
         res = client.get("/api/drive/token")
-        self.assertEqual(res.status_code, 200)
-        data = res.json()
-        self.assertIn("status", data)
+        self.assertEqual(res.status_code, 410)
+        self.assertNotIn("token", res.json())
 
     def test_get_notes_alias_endpoint(self):
         from fastapi.testclient import TestClient

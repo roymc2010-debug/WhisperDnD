@@ -124,7 +124,8 @@ def main():
         sys.exit(1)
 
     import os
-    host = "0.0.0.0"
+    # Desktop development is private by default; network access requires an explicit choice.
+    host = os.environ.get("WHISPER_HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", 8080))
 
     print("=" * 60)

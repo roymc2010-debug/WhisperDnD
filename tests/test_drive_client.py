@@ -184,6 +184,7 @@ class TestGoogleDriveStorage(unittest.TestCase):
     @patch("src.storage.drive_client.InstalledAppFlow")
     def test_exchange_code_for_token(self, mock_flow_class):
         mock_flow = MagicMock()
+        mock_flow.authorization_url.return_value = ('https://accounts.google.com/fake', 'exchange-test-state')
         mock_creds = MagicMock()
         mock_creds.to_json.return_value = json.dumps({"token": "exchanged_code_token"})
         mock_flow.credentials = mock_creds
@@ -193,7 +194,8 @@ class TestGoogleDriveStorage(unittest.TestCase):
             credentials_path=str(self.dummy_creds),
             token_path=str(self.dummy_token),
         )
-        creds = storage.exchange_code_for_token("test_auth_code_123")
+        storage.get_authorization_url()
+        creds = storage.exchange_code_for_token("test_auth_code_123", state="exchange-test-state")
         mock_flow.fetch_token.assert_called_once_with(code="test_auth_code_123")
         self.assertTrue(self.dummy_token.is_file())
         self.assertIn("exchanged_code_token", self.dummy_token.read_text())

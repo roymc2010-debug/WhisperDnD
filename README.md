@@ -1,117 +1,197 @@
-# WhisperDnD
+# WhisperDnD & Study
 
-Aplicación para grabar o importar audio, transcribir sesiones, revisar crónicas de rol y organizar campañas. Incluye Trabajo y estudio para apuntes y documentos de reuniones, exportación Markdown/Word y sincronización opcional con Google Drive.
+[Leer en Español](README.es.md)
 
-**Estado: evaluación privada, antes del primer instalador EXE.** Se ejecuta desde código. El arranque de escritorio y la separación de datos están preparados para pruebas manuales en Windows; todavía no hay un instalador probado en otro PC.
+**WhisperDnD & Study** is a local-first web and desktop application for recording or importing long-form audio, transcribing speech locally or in the cloud, and generating grounded, structured documents through two strictly isolated workspaces: **Work & Study** (meetings, lectures, and productivity) and **D&D** (tabletop RPG sessions and campaign knowledge management).
 
-## Funciones actuales
+> **Current Stage:** Pre-installer desktop beta running from source on Windows (`127.0.0.1` loopback by default). Desktop profile isolation, request-origin security guards, and offline test suites are implemented; a packaged standalone `.exe` installer has not yet been certified on third-party machines.
 
-- Grabación de micrófono y audio del sistema/Discord según el modo y los dispositivos compatibles.
-- Transcripción remota con Groq o local con faster-whisper.
-- Generación con Gemini de crónicas, apuntes y documentos según el espacio de trabajo.
-- Campañas con grupo, DM, personajes, sesiones, Wiki y revisión de propuestas antes de incorporarlas.
-- Exportación Markdown/DOCX, Drive opcional y reporte descargable de errores.
+---
 
-Las transcripciones y resultados de IA pueden contener errores: deben revisarse. Elegir transcripción local no convierte en local la generación con Gemini o la sincronización con Drive.
+## Problem Statement
 
-## Obtener y configurar las API keys
+Long recordings from classes, technical meetings, or multi-hour tabletop sessions are tedious to review manually, and raw speech-to-text transcripts often contain speaker attribution noise, phonetic misspellings of proper nouns, or unverified LLM hallucinations when summarized directly.
 
-| Servicio | Uso | Enlace oficial |
-| --- | --- | --- |
-| Groq | Transcripción remota; no se requiere para Whisper local | [Conseguir una clave de Groq](https://console.groq.com/keys) |
-| Gemini | Generación de crónicas y apuntes, incluso con transcripción local | [Conseguir una clave en Google AI Studio](https://aistudio.google.com/apikey) |
-| Drive | Guardado y sincronización opcionales | Conexión OAuth; no se pega una API key de Drive |
+WhisperDnD & Study provides a controlled pipeline from audio capture to verified documentation:
+1. It records multi-channel audio (microphone + system/application audio) or imports media files, processing speech either locally via `faster-whisper` or remotely via Groq.
+2. It enforces strict separation between professional/academic outputs (**Work & Study**) and cumulative multi-session entity tracking (**D&D**), pairing Gemini generation with transcript-grounding checks, human-in-the-loop review, Markdown/DOCX export, and optional Google Drive backup.
 
-En **Ajustes**, abre el enlace del proveedor, consigue tu clave, pégala en su campo y pulsa **Guardar Llaves**. Después utiliza **Probar Conexión**. Groq y Gemini se consultan en paralelo; Drive se consulta por separado. Verificar acceso no garantiza que todos los modelos estén habilitados o que haya cuota para una sesión completa.
+---
 
-Las claves se conservan en el almacenamiento del navegador del origen utilizado. Revisa cuotas y costes en tu cuenta antes de procesar. No compartas claves ni las incluyas en commits, capturas o reportes. Los enlaces no crean cuentas, aceptan condiciones ni generan claves automáticamente.
+## Dual Workspaces & Verified Features
 
-Fuentes: [Groq Quickstart](https://console.groq.com/docs/quickstart) y [claves de Gemini](https://ai.google.dev/gemini-api/docs/api-key).
+### 1. Work & Study Workspace (Meetings, Lectures & Productivity)
+- **Two Validated Document Formats (`document_format`):**
+  - **Study Notes (`academic`):** Structured lecture guides with conceptual explanations, technical terminology, KaTeX mathematical formula rendering, and self-review material grounded in the transcript.
+  - **Meeting Summary (`executive`):** Concise meeting minutes extracting executive summary, decisions/agreements, action items, owners, and blockers—explicitly constrained against inventing unmentioned owners, deadlines, or commitments.
+- **Searchable Document Library:** Dedicated history (`apuntes_historial.json`) filtered strictly from RPG files, with category filters (Study Guides, Meeting Summaries, Action Items, Glossary/Formulas) and one-click `.docx` / `.md` export.
 
-## Ejecutar desde código
+### 2. D&D Workspace (Session Chronicles & Campaign Wiki)
+- **Party Roster & Phonetic Normalization:** Manages Dungeon Master and player characters (species, class/subclass, active character marker) and normalizes phonetic transcript variants against known roster names (`roster_normalizer.py`).
+- **Cumulative Campaign Wiki:** Tracks sessions, quests, NPCs, player characters, locations, and items across a campaign (`CampaignManager`), supporting both single-file JSON and modular directory storage.
+- **Human-in-the-Loop Canon Review (`canon-review.html`):** Reviews and edits AI-proposed entity additions or updates before committing them to the persistent campaign state, preventing silent state corruption.
 
-Las comprobaciones actuales utilizan Python 3.11.9 en Windows. No se certifica compatibilidad con todas las versiones de Python o Windows. La captura por proceso depende del sistema y hardware compatible; macOS y Linux no son plataformas certificadas para el futuro instalador Windows.
+### 3. Audio Capture, Hybrid Transcription & Evaluation
+- **Three Audio Ingestion Paths:**
+  1. Live dual-channel recording on Windows (`soundcard` + `soundfile`) with microphone noise-gate filtering (`mic_volume_gate.py`) and segmented part-file persistence (`recording_files.py`).
+  2. Local audio/video file upload with FFmpeg / `pydub` normalization and chunking.
+  3. Media URL audio extraction via `yt-dlp`.
+- **Local & Cloud Speech-to-Text:** Switch per run between local offline inference (`faster-whisper` on CPU/GPU) and cloud transcription (`Groq Whisper API`). *Note: choosing local transcription keeps audio local, while document generation still sends transcript text and context to Gemini.*
+- **Transcription Evaluation Metrics:** Includes automated **WER (Word Error Rate)** and **CER (Character Error Rate)** calculation, text normalization, and key-redacted evaluation reports (`src/transcription/test_reporter.py`).
 
-Necesitas Python y las dependencias de [requirements.txt](requirements.txt). FFmpeg y ffprobe son necesarios para determinados formatos, importaciones y segmentación. La transcripción local puede necesitar descargar un modelo. Node se utiliza para pruebas y herramientas frontend; no es un requisito previsto para quien instale el futuro EXE.
+### 4. External Services, Persistence & Local Security
+- **Optional Google Drive Sync:** Incremental backup and restore via Google OAuth 2.0 (`drive.file` scope) with single-use, time-bounded OAuth `state` validation and server-side token handling (`drive_client.py`).
+- **Quota & Diagnostic Tracking:** Tracks local vs. cloud processing usage, estimates remaining safe audio duration when token quota is low (`quota_tracker.py`), and offers a downloadable, content-free error report (`WhisperDnD-reporte-errores.txt`) that excludes audio, transcripts, API keys, and OAuth tokens.
+- **Loopback & Origin Hardening:** Binds to `127.0.0.1` by default and validates `Host` and browser `Origin` / `Sec-Fetch-Site` headers (`src/api/request_security.py`) to block cross-site browser requests.
 
-Preparar un entorno de desarrollo en PowerShell:
+---
+
+## Screenshots
+
+| Work & Study — Audio Capture & Format Selection | Work & Study — Document Library & KaTeX Study Guide |
+| :---: | :---: |
+| ![Work & Study Capture](docs/screenshots/01-work-study-capture.png) | ![Work & Study Library](docs/screenshots/02-work-study-library.png) |
+
+| D&D Mode — Campaign Session & Party Roster | D&D Mode — Campaign Wiki & Session Chronicles |
+| :---: | :---: |
+| ![D&D Session & Roster](docs/screenshots/03-dnd-session-roster.png) | ![D&D Campaign Wiki](docs/screenshots/04-dnd-campaign-wiki.png) |
+
+---
+
+## Tech Stack
+
+- **Backend:** Python 3.11, FastAPI, Uvicorn, Pydantic
+- **Speech-to-Text & Audio:** `faster-whisper`, `groq`, `soundcard`, `soundfile`, `pydub`, `numpy`, `yt-dlp`, FFmpeg / `ffprobe`
+- **LLM & Document Export:** `google-genai` (Google Gemini API), `python-docx`, `json-repair`
+- **Cloud Sync:** `google-api-python-client`, `google-auth-oauthlib` (Google Drive API v3)
+- **Frontend:** Vanilla JavaScript ES modules (`static/js/`), HTML5, Tailwind CSS CLI (`3.4`), vendored local KaTeX, Marked, DOMPurify, and Inter font assets (offline-ready UI shell)
+- **Testing:** `pytest` + Python `unittest` (network-blocked offline harness), Node.js native test runner (`node:test`)
+
+---
+
+## Architecture Overview
+
+```text
+WhisperDnD/
+├── main.py                      # Standard localhost launcher (127.0.0.1:8080, rotating logs)
+├── desktop.py                   # Isolated desktop profile entry (%LOCALAPPDATA% separation)
+├── src/
+│   ├── runtime_paths.py         # Deterministic path resolution (development vs. desktop profile)
+│   ├── api/
+│   │   ├── server.py            # FastAPI app, middleware wiring, health/shutdown & core pipelines
+│   │   ├── request_security.py  # Host/Origin/Sec-Fetch-Site validation & no-store API headers
+│   │   ├── support_report.py    # Sanitized, content-free error history exporter
+│   │   └── routers/             # Modular endpoints: audio, transcription, academic, campaigns, drive
+│   ├── transcription/           # faster-whisper local, Groq cloud, dual recorder, gate & WER/CER reporter
+│   ├── summarizer/              # Gemini client, prompts, document_formats, grounding & diagnostics
+│   ├── storage/                 # CampaignManager, canon review, Drive sync, recovery & quota tracker
+│   └── exporters/               # Structured Markdown (.md) and Word (.docx) builders
+├── static/                      # SPA frontend (index.html, canon-review.html, modular JS & vendored libs)
+├── scripts/                     # Offline test runner, desktop smoke check & frontend build script
+└── tests/                       # Backend pytest suite and frontend node:test suite (tests/frontend/)
+```
+
+---
+
+## Installation & Local Execution
+
+### Prerequisites
+- **Python 3.11** (verified with Python 3.11.9 on Windows).
+- **FFmpeg & `ffprobe`** available in `PATH` (required for media conversion, file imports, and audio chunking).
+- **Node.js 18+** (optional for running the app; required only to execute frontend tests or rebuild Tailwind CSS).
+
+### 1. Clone and set up the virtual environment
 
 ```powershell
+git clone https://github.com/roymc2010-debug/WhisperDnD.git
+cd WhisperDnD
+
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-No reinstales dependencias si ya tienes el entorno y solo quieres abrir la app. El archivo de requisitos establece mínimos; todavía no bloquea un entorno reproducible de build.
+### 2. Configure environment variables or UI API keys
 
-### App habitual y datos existentes
+Copy `.env.example` to `.env` (or configure keys directly inside the app's **Settings / Ajustes** panel, which stores provider keys in browser storage for your local origin):
 
-Abre `iniciar_whisper_dnd.bat`. Utiliza el entorno y la ubicación habitual del checkout. Modificar código no actualiza un proceso que ya está abierto: reinícialo cuando no haya grabación, procesamiento o transferencia activos, y conserva un respaldo antes de probar cambios con datos reales.
+```env
+# Optional in .env if entered via the Settings UI
+GEMINI_API_KEY=your_gemini_api_key_here
+GROQ_API_KEY=your_groq_api_key_here
 
-El arranque histórico permite usos de desarrollo/red y no debe confundirse con el perfil de escritorio enlazado solo a loopback. No se anuncia como un servicio web público con aislamiento entre usuarios.
+# Loopback binding by default; explicit configuration required for LAN/tunnels
+WHISPER_HOST=127.0.0.1
+WHISPER_TRUSTED_HOSTS=
+WHISPER_ALLOWED_ORIGINS=
 
-### Prueba separada antes del EXE
+# Local faster-whisper defaults
+WHISPER_MODEL_SIZE=base
+WHISPER_DEVICE=auto
+WHISPER_COMPUTE_TYPE=int8
 
-1. Abre `comprobar_antes_del_exe.bat` para revisar el entorno sin arrancar el servidor.
-2. Abre `probar_antes_del_exe.bat` para iniciar el perfil separado en `http://localhost:8082`.
-3. Sigue la [guía manual](docs/prueba-manual-antes-del-exe.md).
-
-La prueba utiliza `%LOCALAPPDATA%/WhisperDnD-Pruebas`, no copia campañas o autorizaciones del desarrollador y no carga `.env`. Sus datos y ajustes pueden empezar vacíos. Mantén abierta la ventana de inicio; cuando esté inactiva, Ctrl+C cierra el servidor. No lo cierres a la fuerza durante una operación.
-
-La entrada común es `desktop.py`. Reserva el puerto, identifica la instancia y evita abrir un servidor ajeno. El BAT todavía requiere el Python de desarrollo: **no es un instalador**.
-
-## Datos y Drive
-
-En desarrollo se mantienen las rutas y overrides existentes. El modo escritorio separa grabaciones, exportaciones, campañas, cuotas, modelos, configuración y logs del programa. No migra campañas automáticamente.
-
-Cada persona conecta su propia cuenta de Drive; las autorizaciones personales no deben distribuirse. Antes de distribuir se necesita una configuración común aprobada del cliente OAuth de escritorio y usuarios permitidos mientras el proyecto esté en Prueba. No se ha incluido esa configuración ni se ha probado la autorización desde una build real. Consulta la [preparación de Drive](docs/drive-desktop-distribution.md).
-
-La protección completa de tokens sigue pendiente antes de distribuir a terceros. Desconectar no borra documentos de Drive ni todas las copias locales. Consulta [PRIVACY.md](PRIVACY.md).
-
-## Reportar problemas
-
-En Ajustes, descarga **Reporte de errores**, revísalo y envíalo por el canal acordado con quien te invitó. Añade qué estabas haciendo, qué esperabas, qué ocurrió y la hora aproximada.
-
-El TXT contiene versión, entorno básico y hasta 200 fallos registrados. No envía nada automáticamente ni adjunta audios, campañas, claves o tokens. No cubre todos los fallos del navegador/arranque ni recupera errores anteriores a su incorporación. El registro completo del servidor es distinto y puede contener detalles privados de operaciones.
-
-No subas `.env`, credenciales, tokens, campañas, grabaciones, modelos o respaldos a GitHub. Las investigaciones locales y sus copias internas se mantienen fuera del conjunto publicado.
-
-## Pruebas
-
-Backend con directorios temporales y conexiones salientes bloqueadas:
-
-```powershell
-.\.venv\Scripts\python.exe -X utf8 scripts/run_offline_tests.py -q
+# Default Gemini model
+GEMINI_MODEL=gemini-2.5-flash
+PORT=8080
 ```
 
-Frontend:
+| Service | Purpose | Required? |
+| :--- | :--- | :--- |
+| **Google Gemini** | Generates Study Notes, Meeting Summaries, and D&D Chronicles | Required for AI document generation ([Google AI Studio](https://aistudio.google.com/apikey)) |
+| **Groq** | Cloud Whisper speech-to-text | Optional if using local `faster-whisper` ([Groq Console](https://console.groq.com/keys)) |
+| **Google Drive** | Incremental cloud backup (`drive.file`) | Optional; uses OAuth 2.0 `credentials.json`, not a pasted API key |
 
-```powershell
-node --test tests/frontend/*.test.cjs
-```
+### 3. Launch the application
 
-Arranque real con perfil temporal, sin navegador ni servicios externos:
+- **Standard local run:**
+  ```powershell
+  .\.venv\Scripts\python.exe main.py
+  ```
+  Opens at `http://localhost:8080` (or use `iniciar_whisper_dnd.bat` on Windows).
+- **Isolated pre-EXE desktop profile check:**
+  Run `comprobar_antes_del_exe.bat` (environment check) or `probar_antes_del_exe.bat` to launch `desktop.py` on `http://localhost:8082` using an isolated `%LOCALAPPDATA%\WhisperDnD-Pruebas` directory without touching development data or `.env`.
 
-```powershell
-.\.venv\Scripts\python.exe -X utf8 scripts/verify_desktop_smoke.py
-```
+---
 
-Estas comprobaciones no sustituyen captura real, autorización de cuentas, generación con el proveedor ni pruebas en un Windows limpio. No ejecutes grabaciones o solicitudes facturables automáticamente sin coordinarlas.
+## Running Automated Tests
 
-## Desarrollo y distribución
+All automated test suites run offline using temporary directories and mocked external providers without making network calls or modifying user data:
 
-- [Contribuciones y reportes](CONTRIBUTING.md).
-- [Hoja de ruta Windows](docs/windows-release-roadmap.md).
-- [Guía de prueba manual](docs/prueba-manual-antes-del-exe.md).
+1. **Backend Test Suite (offline socket-blocked harness):**
+   ```powershell
+   .\.venv\Scripts\python.exe -X utf8 scripts/run_offline_tests.py -q
+   ```
+2. **Frontend Unit & DOM Tests:**
+   ```powershell
+   node --test tests/frontend/*.test.cjs
+   ```
+3. **Real Server Process Smoke Verification:**
+   ```powershell
+   .\.venv\Scripts\python.exe -X utf8 scripts/verify_desktop_smoke.py
+   ```
+   *(Starts a real server process against an empty temporary profile, verifies HTML delivery, support report headers, cross-origin rejection, instance reuse, and clean shutdown.)*
 
-Antes de distribuir quedan la revisión manual y sus correcciones, captura y OAuth reales, protección de autorizaciones, receta reproducible, dependencias nativas, avisos de licencias, instalador y pruebas de instalación/actualización/desinstalación. La web pública de presentación y recepción de reportes está pendiente.
+---
 
-## Licencia y documentos
+## Documentation Index
 
-WhisperDnD utiliza una **licencia de evaluación privada** para personas invitadas. No se permite vender ni redistribuir la app y no es una licencia de código abierto. Consultar el código en GitHub no amplía ese permiso.
+- **Design & Workflows:** [Work & Study Format Spec](docs/design/WORK_STUDY.md) · [Desktop Design Notes](docs/design/DESIGN.md) · [D&D Guide](docs/design/GUIA_DND.md)
+- **Architecture Decision Records (ADRs):** [0001 Recording Parts](docs/adr/0001-recording-parts.md) · [0002 Incremental Drive Sync](docs/adr/0002-incremental-drive-sync.md) · [0003 Review Generated Canon](docs/adr/0003-review-generated-canon.md) · [0004 Windows Distribution](docs/adr/0004-windows-installable-distribution.md)
+- **Technical & QA Guides:** [Manual Pre-EXE Test Guide](docs/prueba-manual-antes-del-exe.md) · [Drive Desktop Distribution](docs/drive-desktop-distribution.md) · [Windows Release Roadmap](docs/windows-release-roadmap.md) · [Immediate Security Hardening](docs/reviews/security-immediate-hardening-20261112.md)
+- **Legal & Privacy Notices:** [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-- [LICENSE](LICENSE): permiso y restricciones del software original.
-- [TERMS.md](TERMS.md): condiciones de la prueba privada.
-- [PRIVACY.md](PRIVACY.md): aviso actual; la política pública/OAuth completa sigue en borrador.
-- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): inventario preliminar; los terceros conservan sus propias licencias.
+---
 
-La identidad y contacto públicos del responsable siguen pendientes de confirmación. Estos documentos no certifican aprobación de Google ni cumplimiento de todas las obligaciones del futuro instalador.
+## Current Status & Known Limitations
+
+This application was developed iteratively with AI coding assistance and is currently in **private desktop evaluation**:
+
+- **Localhost Single-User Design:** `RequestSecurityMiddleware` protects local browser sessions against foreign `Host`/`Origin` requests, but it is **not** multi-user authentication; do not expose the server directly to the public internet without adding proper authentication and user isolation.
+- **AI Output Verification:** Speech transcripts and LLM-generated summaries or chronicles can contain omissions or attribution errors and should always be reviewed before sharing.
+- **Credential Storage & Packaging:** OAuth tokens on the backend and provider API keys in browser storage are not yet encrypted with OS-native credential vaults (e.g., Windows DPAPI), and a reproducible standalone `.exe` installer with bundled native binaries (`FFmpeg`) remains on the roadmap.
+- **Platform Scope:** Live per-process/loopback audio capture relies on Windows WASAPI hardware/driver support; Linux and macOS are not certified targets for desktop audio capture.
+
+---
+
+## License
+
+This repository uses a **Private Evaluation License** ([LICENSE](LICENSE)) accompanied by [TERMS.md](TERMS.md), [PRIVACY.md](PRIVACY.md), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Source code is publicly visible on GitHub for technical inspection and portfolio review; redistribution, commercial exploitation, or public hosting as a service requires separate permission from the project maintainer. Third-party libraries retain their respective open-source licenses.

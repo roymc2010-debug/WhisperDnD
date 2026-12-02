@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import urllib.error
 from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,6 +77,20 @@ def main():
                 with opener.open(f'http://127.0.0.1:{port}/api/campaigns', timeout=3) as response:
                     campaigns = json.loads(response.read())
                     assert isinstance(campaigns, list) and not campaigns, 'El perfil temporal debe empezar sin campañas.'
+                for headers, expected in [({'Origin': 'https://unrelated.example'}, 403),
+                                          ({'Host': 'unrelated.example'}, 400)]:
+                    request = urllib.request.Request(f'http://127.0.0.1:{port}/api/health', headers=headers)
+                    try:
+                        opener.open(request, timeout=3)
+                        raise AssertionError('Una petición ajena no debe aceptarse.')
+                    except urllib.error.HTTPError as error:
+                        assert error.code == expected
+                        error.close()
+                request = urllib.request.Request(f'http://127.0.0.1:{port}/api/health',
+                                                 headers={'Origin': f'http://127.0.0.1:{port}'})
+                with opener.open(request, timeout=3) as response:
+                    assert response.status == 200
+                    assert response.headers['Cache-Control'] == 'no-store'
                 # A second launch must return without creating a different server.
                 second = subprocess.run(command, cwd=temporary, env=environment,
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
@@ -89,7 +104,7 @@ def main():
                 if process.poll() is None:
                     process.terminate()
                 process.wait(timeout=15)
-    print('PASS: arranque real desde otra carpeta; perfil temporal vacío; HTML y reporte; segunda apertura reutiliza la instancia.')
+    print('PASS: arranque real; perfil temporal vacío; HTML y reporte; rechazo de Host/Origin ajenos; segunda apertura reutiliza la instancia.')
     print('Proceso y perfil temporal cerrados. Sin navegador, grabaciones, descargas de modelos ni servicios externos.')
 
 

@@ -9,7 +9,7 @@ from src.runtime_paths import is_desktop_runtime
 from typing import Literal, Optional
 
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from src.api import server
@@ -247,18 +247,12 @@ async def get_drive_status(request: Request = None):
     has_creds = drive_storage.credentials_path.is_file()
     connected = await run_in_threadpool(drive_storage.is_connected)
     user_info = {}
-    token_dict = None
     if connected:
         try:
             user_info = await run_in_threadpool(drive_storage.get_user_info)
         except Exception as exc:
             print(f"[get_drive_status] Error fetching user info: {exc}")
             user_info = {}
-        try:
-            if drive_storage.token_path.is_file():
-                token_dict = json.loads(drive_storage.token_path.read_text(encoding="utf-8"))
-        except Exception:
-            token_dict = None
 
     email = user_info.get("email") if isinstance(user_info, dict) and isinstance(user_info.get("email"), str) else None
     name = user_info.get("name") if isinstance(user_info, dict) and isinstance(user_info.get("name"), str) else None
@@ -270,7 +264,7 @@ async def get_drive_status(request: Request = None):
         "email": email,
         "name": name,
         "photo_link": photo_link,
-        "token": token_dict,
+        "server_session_only": True,
         "oauth_redirect_uri": server.get_oauth_redirect_uri(request),
         "message": (
             "Google Drive conectado"
@@ -313,6 +307,8 @@ async def drive_callback(
         raise HTTPException(status_code=400, detail=f"Google OAuth denegado: {error}")
     if not code or not isinstance(code, str):
         raise HTTPException(status_code=400, detail="Código de autorización ausente en el callback.")
+    if not state or not isinstance(state, str):
+        raise HTTPException(status_code=400, detail="Autorización sin estado válido. Inicia la conexión nuevamente.")
 
     target_redirect = server.get_oauth_redirect_uri(request)
 
@@ -326,7 +322,7 @@ async def drive_callback(
         )
         # Trigger background pull & restore from Google Drive on successful authentication
         try:
-            asyncio.create_task(
+            server.schedule_background_job(
                 run_in_threadpool(
                     drive_storage.sync_from_google_drive,
                     server.get_data_campaigns_dir(),
@@ -336,42 +332,13 @@ async def drive_callback(
         except Exception as _sync_err:
             print(f"[drive_callback] Warning scheduling initial drive sync: {_sync_err}")
 
-        token_str = "{}"
-        try:
-            if drive_storage.token_path.is_file():
-                token_str = drive_storage.token_path.read_text(encoding="utf-8")
-            elif not is_desktop_runtime() and Path("/app/token.json").is_file():
-                token_str = Path("/app/token.json").read_text(encoding="utf-8")
-        except Exception as _tok_err:
-            print(f"[drive_callback] Warning reading token.json: {_tok_err}")
-
-        html_content = f"""<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <title>Google Drive Conectado</title>
-</head>
-<body style="font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #0f172a; color: #f8fafc;">
-  <div style="text-align: center; padding: 24px;">
-    <h2 style="margin-bottom: 8px;">Conectando Google Drive...</h2>
-    <p style="color: #94a3b8; font-size: 14px;">Guardando credenciales para mantener la sesión activa.</p>
-  </div>
-  <script>
-    try {{
-      const token = {token_str};
-      if (token && Object.keys(token).length > 0) {{
-        localStorage.setItem('gdrive_auth_token', JSON.stringify(token));
-      }}
-    }} catch (e) {{
-      console.warn("No se pudo guardar el token en localStorage:", e);
-    }}
-    window.location.href = '/?drive_connected=true';
-  </script>
-</body>
-</html>"""
-        return HTMLResponse(content=html_content, status_code=200)
+        # The browser receives only a completion redirect, never refresh/access tokens.
+        return RedirectResponse('/?drive_connected=true', status_code=303,
+                                headers={'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'})
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="La autorización expiró o no corresponde a esta conexión. Vuelve a conectar.") from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Error al canjear código de OAuth: {exc}") from exc
+        raise HTTPException(status_code=500, detail="No se pudo completar la conexión con Google. Vuelve a intentar.") from exc
 
 
 @router.post("/api/drive/connect")
@@ -467,77 +434,15 @@ async def sync_drive_endpoint(dry_run: bool = False):
 @router.post("/api/auth/gdrive/restore")
 @router.post("/api/auth/drive/restore")
 async def restore_drive_session_endpoint(payload: Optional[server.RestoreDriveTokenRequest] = None, request: Request = None):
-    """
-    Restore Google Drive session from client-provided token JSON stored in localStorage.
-    Re-establishes drive_storage session without needing to re-login.
-    """
-    token_data = None
-    if payload and payload.token_data is not None:
-        token_data = payload.token_data
-    elif request:
-        try:
-            body = await request.json()
-            if isinstance(body, dict):
-                token_data = body.get("token_data") or body.get("token") or body
-        except Exception:
-            token_data = None
-
-    if not token_data:
-        raise HTTPException(status_code=400, detail="Token de Google Drive no proporcionado.")
-
-    drive_storage = await run_in_threadpool(server.GoogleDriveStorage)
-    success = await run_in_threadpool(drive_storage.restore_from_client_token, token_data)
-    if not success or not await run_in_threadpool(drive_storage.is_connected):
-        raise HTTPException(status_code=400, detail="No se pudo restaurar la sesión con el token proporcionado.")
-
-    try:
-        asyncio.create_task(
-            run_in_threadpool(
-                drive_storage.sync_from_google_drive,
-                server.get_data_campaigns_dir(),
-                server.get_data_output_dir(),
-            )
-        )
-    except Exception as _sync_err:
-        print(f"[restore_drive_session] Warning scheduling background sync: {_sync_err}")
-
-    return {
-        "status": "success",
-        "connected": True,
-        "message": "Sesión de Google Drive restaurada exitosamente.",
-    }
+    """Session transfer via browser JSON is retired; use Google's authorization flow."""
+    raise HTTPException(status_code=410, detail="La importación de autorizaciones está deshabilitada. Conecta tu cuenta con Google.")
 
 
 @router.get("/api/drive/token")
 @router.get("/api/auth/drive/token")
 async def get_drive_token_endpoint():
-    """
-    Retrieve current Google Drive token JSON so frontend can cache it in localStorage.
-    """
-    drive_storage = await run_in_threadpool(server.GoogleDriveStorage)
-    token_path = drive_storage.token_path
-    if not token_path.is_file() and not is_desktop_runtime():
-        alt_path = Path("/app/token.json")
-        if alt_path.is_file():
-            token_path = alt_path
-
-    if not token_path.is_file():
-        return {
-            "status": "not_connected",
-            "connected": False,
-            "token": None,
-            "message": "No hay token almacenado.",
-        }
-
-    try:
-        token_dict = json.loads(token_path.read_text(encoding="utf-8"))
-        return {
-            "status": "success",
-            "connected": await run_in_threadpool(drive_storage.is_connected),
-            "token": token_dict,
-        }
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Error leyendo token: {exc}")
+    """Never expose reusable Google authorizations to the browser."""
+    raise HTTPException(status_code=410, detail="La exportación de autorizaciones está deshabilitada. Conecta cada equipo con Google.")
 
 
 @router.post("/api/drive/disconnect")

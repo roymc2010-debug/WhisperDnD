@@ -50,7 +50,7 @@ Desconectar o revocar acceso no borra por sí solo archivos ya guardados en Driv
 
 ## Almacenamiento, conservación y eliminación
 
-En ejecución de escritorio, los archivos se almacenan en el equipo donde corre la aplicación. El navegador también conserva preferencias, claves de API y una copia de la autorización de Drive; algunos resultados se guardan temporalmente en el almacenamiento de la pestaña. La aplicación mantiene archivos de autorización y respaldos para recuperar la conexión. No se afirma que esos archivos estén cifrados por WhisperDnD.
+En ejecución de escritorio, los archivos se almacenan en el equipo donde corre la aplicación. El navegador conserva preferencias y claves de API; algunos resultados se guardan temporalmente en el almacenamiento de la pestaña. La autorización de Drive permanece en el backend. Al comprobar Drive con la interfaz actualizada se retira la copia que versiones anteriores guardaban en ese origen del navegador; no se exportan ni importan autorizaciones entre equipos. La aplicación mantiene archivos de autorización y respaldos para recuperar la conexión. No se afirma que esos archivos estén cifrados por WhisperDnD.
 
 Los datos de trabajo y sus copias pueden permanecer hasta que los elimines. No existe un plazo general de borrado automático garantizado. Cerrar la aplicación o desinstalarla no debe interpretarse como borrado de todo el contenido. La limpieza de archivos temporales o de una sesión no garantiza la eliminación de todas sus copias, exportaciones y respaldos.
 

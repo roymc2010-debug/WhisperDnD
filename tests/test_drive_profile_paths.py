@@ -162,6 +162,7 @@ def test_packaged_token_endpoint_does_not_fall_back_to_another_locations_token(p
     storage = SimpleNamespace(token_path=config / "token.json", is_connected=lambda: False)
     monkeypatch.setattr(drive_router.server, "GoogleDriveStorage", lambda: storage)
     monkeypatch.setattr(drive_router, "Path", lambda value: container)
-    result = asyncio.run(drive_router.get_drive_token_endpoint())
-    assert result["status"] == "not_connected"
-    assert result["token"] is None
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(drive_router.get_drive_token_endpoint())
+    assert exc.value.status_code == 410

@@ -51,7 +51,7 @@ Cada usuario instalará la app y conectará su cuenta desde el navegador de Goog
 - Aún no existe un ejecutable construido ni una configuración común añadida al paquete.
 - Las pruebas de este bloque son offline y con perfiles/clientes/tokens ficticios.
 - El callback actual, state/PKCE y el comportamiento de ventanas/puertos no se reescribieron aquí; requieren su verificación de escritorio antes de distribuir.
-- Los tokens mantienen el formato JSON existente. Este bloque separa perfiles y elimina fallbacks de contenedor en modo empaquetado; no implementa cifrado adicional ni cambia la caché de tokens del navegador. Su protección completa sigue pendiente antes de publicación.
+- Los tokens mantienen el formato JSON existente. Se retiró su exposición por API y callback, la copia del navegador y la importación/exportación de sesiones; cada equipo usa autorización de Google. Se exige un estado OAuth conocido, de un solo uso y con diez minutos de vigencia. No se implementó todavía almacenamiento protegido de Windows; la protección completa sigue pendiente antes de distribuir.
 - `drive.file` es el permiso actual; no se ampliaron scopes. Debe comprobarse la continuidad de acceso a archivos existentes con el cliente que se apruebe para distribución.
 
 Referencias: [OAuth de escritorio de Google](https://developers.google.com/identity/protocols/oauth2/native-app), [permisos de Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [preparación para producción](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview).

@@ -7,6 +7,7 @@ import mimetypes
 import os
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
@@ -25,6 +26,8 @@ DEFAULT_FOLDER_NAME: str = "WhisperDnD"
 
 _active_oauth_flows: Dict[str, Any] = {}
 _active_oauth_flow: Optional[Any] = None
+_oauth_flow_started_at: Dict[str, float] = {}
+_oauth_flow_lock = threading.Lock()
 
 
 def _get_default_redirect_uri() -> str:
@@ -409,9 +412,15 @@ class GoogleDriveStorage:
             access_type="offline",
             include_granted_scopes="true",
         )
-        _active_oauth_flow = flow
         if state:
-            _active_oauth_flows[state] = flow
+            with _oauth_flow_lock:
+                now = time.monotonic()
+                for previous in list(_active_oauth_flows):
+                    if now - _oauth_flow_started_at.get(previous, 0) > 600:
+                        _active_oauth_flows.pop(previous, None)
+                        _oauth_flow_started_at.pop(previous, None)
+                _active_oauth_flows[state] = flow
+                _oauth_flow_started_at[state] = now
         return auth_url
 
     def exchange_code_for_token(
@@ -434,18 +443,13 @@ class GoogleDriveStorage:
             )
 
         active_redirect = redirect_uri or _get_default_redirect_uri()
-        flow: Optional[Any] = None
-        if state and state in _active_oauth_flows:
-            flow = _active_oauth_flows.pop(state)
-        elif _active_oauth_flow is not None:
-            flow = _active_oauth_flow
-            _active_oauth_flow = None
-        else:
-            flow = InstalledAppFlow.from_client_secrets_file(
-                str(self.credentials_path),
-                SCOPES,
-                redirect_uri=active_redirect,
-            )
+        # Bind the response to one recent initiated flow. Unknown/replayed states
+        # must not fall back to another person's most recent authorization.
+        with _oauth_flow_lock:
+            flow = _active_oauth_flows.pop(state, None) if state else None
+            started = _oauth_flow_started_at.pop(state, None) if state else None
+        if flow is None or started is None or time.monotonic() - started > 600:
+            raise ValueError("Estado OAuth ausente, desconocido, expirado o ya utilizado.")
 
         # Ensure flow has a redirect_uri set; if already set during get_authorization_url, keep it exact
         if not getattr(flow, "redirect_uri", None):

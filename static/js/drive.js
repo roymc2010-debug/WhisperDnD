@@ -154,98 +154,31 @@ function updateDriveUIState(isConnected, userEmail = null, userName = null) {
 }
 
 async function restoreDriveSessionFromClient() {
-  const cachedToken = localStorage.getItem("gdrive_auth_token");
-  if (!cachedToken) return false;
-  try {
-    const tokenObj = JSON.parse(cachedToken);
-    const res = await fetch("/api/auth/gdrive/restore", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token_data: tokenObj })
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.connected) {
-        updateDriveUIState(true);
-        return true;
-      }
-    }
-  } catch (e) {
-    console.warn("[restoreDriveSessionFromClient] Could not restore Drive session from localStorage:", e);
-  }
+  // Legacy browser tokens are no longer a source of authorization.
+  try { localStorage.removeItem("gdrive_auth_token"); } catch (_) {}
   return false;
 }
 
 async function checkDriveStatus() {
+  try { localStorage.removeItem("gdrive_auth_token"); } catch (_) {}
   const urlParams = new URLSearchParams(window.location.search);
   const isJustConnected = urlParams.get("drive_connected") === "true";
-  if (isJustConnected) {
-    window.history.replaceState({}, document.title, window.location.pathname);
-  }
+  if (isJustConnected) window.history.replaceState({}, document.title, window.location.pathname);
   try {
-    let isConnected = false;
-    let userEmail = null;
-    let userName = null;
-    let serverToken = null;
-    const res = await fetch("/api/drive/status");
-    if (res.ok) {
-      const data = await res.json();
-      isConnected = Boolean(data.connected);
-      userEmail = data.email || null;
-      userName = data.name || null;
-      serverToken = data.token || null;
-      if (data.oauth_redirect_uri) {
-        const redirectEl = document.getElementById("currentOAuthRedirectUriDisplay");
-        if (redirectEl) redirectEl.textContent = data.oauth_redirect_uri;
-      }
-      // Sincronizar token fresco en localStorage
-      if (serverToken) {
-        localStorage.setItem("gdrive_auth_token", JSON.stringify(serverToken));
-      }
+    const res = await fetch("/api/drive/status", {cache: "no-store"});
+    if (!res.ok) throw new Error("No se pudo comprobar Drive.");
+    const data = await res.json();
+    const isConnected = Boolean(data.connected);
+    const userEmail = data.email || null;
+    const userName = data.name || null;
+    if (data.oauth_redirect_uri) {
+      const redirectEl = document.getElementById("currentOAuthRedirectUriDisplay");
+      if (redirectEl) redirectEl.textContent = data.oauth_redirect_uri;
     }
-
-    // Si el backend no tiene sesión activa, intentar restaurar usando localStorage
-    if (!isConnected && localStorage.getItem("gdrive_auth_token")) {
-      const restored = await restoreDriveSessionFromClient();
-      if (restored) {
-        isConnected = true;
-        try {
-          const rRes = await fetch("/api/drive/status");
-          if (rRes.ok) {
-            const rData = await rRes.json();
-            userEmail = rData.email || null;
-            userName = rData.name || null;
-            if (rData.token) {
-              localStorage.setItem("gdrive_auth_token", JSON.stringify(rData.token));
-            }
-          }
-        } catch (_) {}
-      }
-    }
-
     updateDriveUIState(isConnected, userEmail, userName);
-
-    if (isConnected) {
-      // Guardar token en localStorage si no estaba guardado
-      if (!localStorage.getItem("gdrive_auth_token")) {
-        try {
-          const tRes = await fetch("/api/drive/token");
-          if (tRes.ok) {
-            const tData = await tRes.json();
-            if (tData.token) {
-              localStorage.setItem("gdrive_auth_token", JSON.stringify(tData.token));
-            }
-          }
-        } catch (te) {
-          console.warn("Could not cache drive token:", te);
-        }
-      }
-
-      // Auto-sync al conectarse o al iniciar la app
-      if (isJustConnected || !hasAutoSyncedDriveThisSession) {
-        hasAutoSyncedDriveThisSession = true;
-        await syncWithGoogleDrive(!isJustConnected, isJustConnected);
-      }
+    if (isConnected && (isJustConnected || !hasAutoSyncedDriveThisSession)) {
+      hasAutoSyncedDriveThisSession = true;
+      await syncWithGoogleDrive(!isJustConnected, isJustConnected);
     }
   } catch (err) {
     console.warn("Could not check Google Drive status:", err);
@@ -506,102 +439,17 @@ async function uploadCampaignToDrive() {
   }
 }
 
-async function copyDriveSessionToken() {
-  try {
-    let token = localStorage.getItem("gdrive_auth_token");
-    if (!token) {
-      const res = await fetch("/api/drive/token");
-      if (res.ok) {
-        const data = await res.json();
-        if (data.token) {
-          token = JSON.stringify(data.token);
-        }
-      }
-    }
-    if (!token) {
-      if (typeof showAlert === "function") {
-        showAlert("No hay ninguna sesión activa de Google Drive en este momento para copiar.");
-      } else {
-        alert("No hay ninguna sesión activa de Google Drive en este momento para copiar.");
-      }
-      return;
-    }
-    await navigator.clipboard.writeText(token);
-    if (typeof showSuccessAlert === "function") {
-      showSuccessAlert("¡Token de sesión copiado al portapapeles!\n\nPuedes pegarlo en tu otra computadora para conectar Google Drive al instante sin necesidad de volver a autorizar con Google.");
-    } else {
-      alert("¡Token de sesión copiado al portapapeles!\n\nPuedes pegarlo en tu otra computadora para conectar Google Drive al instante.");
-    }
-  } catch (err) {
-    if (typeof showAlert === "function") showAlert("Error al copiar token: " + err.message);
-  }
+function showDriveReconnectNotice() {
+  const message = "Por seguridad, conecta cada equipo mediante Google. Copiar o importar autorizaciones ya no está disponible.";
+  if (typeof showAlert === "function") showAlert(message);
+  else alert(message);
+  return false;
 }
 
-async function pasteDriveSessionToken() {
-  const container = document.getElementById("driveTokenPasteContainer");
-  const input = document.getElementById("driveTokenPasteInput");
-  if (container && input) {
-    container.classList.remove("hidden");
-    input.focus();
-    // Try reading clipboard automatically for convenience if browser allows it
-    if (navigator.clipboard && navigator.clipboard.readText) {
-      try {
-        const clipText = await navigator.clipboard.readText();
-        if (clipText && clipText.trim().startsWith("{") && !input.value.trim()) {
-          input.value = clipText.trim();
-        }
-      } catch (_) {
-        // User can paste manually with Ctrl+V
-      }
-    }
-    return;
-  }
-
-  // Fallback if container is not found
-  const tokenStr = prompt("Pega aquí el Token de Sesión de Google Drive exportado desde tu otra computadora:");
-  if (!tokenStr || !tokenStr.trim()) return;
-  await _restoreDriveTokenFromString(tokenStr.trim());
-}
-
-async function submitPastedDriveSessionToken() {
-  const input = document.getElementById("driveTokenPasteInput");
-  const tokenStr = input ? input.value.trim() : "";
-  if (!tokenStr) {
-    if (typeof showAlert === "function") showAlert("Pega primero el JSON del token de sesión en el recuadro.");
-    return;
-  }
-  await _restoreDriveTokenFromString(tokenStr);
-}
-
-async function _restoreDriveTokenFromString(tokenStr) {
-  try {
-    const parsed = JSON.parse(tokenStr);
-    const res = await fetch("/api/auth/gdrive/restore", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token_data: parsed })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "No se pudo restaurar la sesión con el token provisto.");
-
-    localStorage.setItem("gdrive_auth_token", JSON.stringify(parsed));
-    const container = document.getElementById("driveTokenPasteContainer");
-    const input = document.getElementById("driveTokenPasteInput");
-    if (input) input.value = "";
-    if (container) container.classList.add("hidden");
-
-    await checkDriveStatus();
-    await syncWithGoogleDrive(false, true);
-    if (typeof showSuccessAlert === "function") {
-      showSuccessAlert("¡Google Drive conectado y sincronizado con éxito mediante el token importado!");
-    } else {
-      alert("¡Google Drive conectado con éxito!");
-    }
-  } catch (err) {
-    if (typeof showAlert === "function") showAlert("Error al importar token: " + err.message);
-    else alert("Error al importar token: " + err.message);
-  }
-}
+async function copyDriveSessionToken() { return showDriveReconnectNotice(); }
+async function pasteDriveSessionToken() { return showDriveReconnectNotice(); }
+async function submitPastedDriveSessionToken() { return showDriveReconnectNotice(); }
+async function _restoreDriveTokenFromString() { return showDriveReconnectNotice(); }
 
 async function uploadCredentialsFile(fileInput) {
   if (!fileInput || !fileInput.files || !fileInput.files[0]) return;

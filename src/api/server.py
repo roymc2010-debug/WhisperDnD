@@ -41,6 +41,7 @@ from src.exporters.md_exporter import (
 )
 from src.storage.campaign_manager import CampaignManager
 from src.api.support_report import SupportHistory, SupportReportMiddleware
+from src.api.request_security import RequestSecurityMiddleware, security_configuration, origin_key
 from src.runtime_paths import resolve_runtime_paths
 from src.storage.campaign_ingest import CampaignImportConflict
 from src.storage.drive_client import GoogleDriveStorage, prepare_google_credentials_for_startup
@@ -211,14 +212,15 @@ def schedule_background_job(coroutine):
     return task
 
 
+_trusted_hosts, _allowed_origins = security_configuration()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_origin_regex=r"https?://.*",
-    allow_credentials=True,
+    allow_origins=_allowed_origins,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(RequestSecurityMiddleware, trusted_hosts=_trusted_hosts, allowed_origins=_allowed_origins)
 
 static_dir = project_root / "static"
 if static_dir.is_dir():
@@ -1118,17 +1120,16 @@ async def http_exception_handler(request: Request, exc: HTTPException):
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    import traceback
-    tb = traceback.format_exc()
-    err_type, human_msg, stage = diagnose_exception(exc)
+    # Unexpected exception text/tracebacks may contain credentials or user content.
+    human_msg = "Ocurrió un error interno. Revisa el reporte de errores e intenta nuevamente."
     return JSONResponse(
         status_code=500,
         content={
             "success": False,
-            "error_type": err_type,
+            "error_type": "ServerError",
             "message": human_msg,
-            "stage": stage,
-            "details": tb,
+            "stage": "Servidor",
+            "details": "",
             "detail": human_msg,
         },
     )
@@ -1192,17 +1193,25 @@ def get_oauth_redirect_uri(request: Optional[Request] = None, custom_redirect: O
     3. Host/Scheme headers from incoming HTTP request.
     4. Fallback to http://localhost:8080.
     """
-    if custom_redirect:
-        return custom_redirect
     render_url = os.environ.get("RENDER_EXTERNAL_URL")
     if render_url:
         base = render_url.rstrip("/")
     elif request:
-        host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc or "localhost:8080"
-        scheme = request.headers.get("x-forwarded-proto") or request.url.scheme or "http"
+        # Host is checked by middleware; proxy scheme is normalized by the ASGI server.
+        # Never trust client-supplied X-Forwarded-Host/Proto directly here.
+        host = request.url.netloc or "localhost:8080"
+        scheme = request.url.scheme or "http"
         base = f"{scheme}://{host}".rstrip("/")
     else:
         base = "http://localhost:8080"
+
+    if custom_redirect:
+        parsed = urllib.parse.urlsplit(custom_redirect)
+        if request and (origin_key(urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, "", "", ""))) != origin_key(base)
+                        or parsed.path not in ("/oauth2callback", "/api/auth/drive/callback")
+                        or parsed.query or parsed.fragment or parsed.username or parsed.password):
+            raise HTTPException(status_code=400, detail="La redirección OAuth debe volver a esta aplicación.")
+        return custom_redirect
 
     path = "/api/auth/drive/callback" if (request and request.url.path.endswith("/api/auth/drive/callback")) else "/oauth2callback"
     return f"{base}{path}"
